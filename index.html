@@ -6344,17 +6344,6 @@
 
     if (data.user) {
 
-      const { data: profileRows, error: profileError } = await sb.from('user_profiles').upsert({
-        id: data.user.id, email, full_name: fullName, user_type: userType, mobile,
-        role: 'user', is_active: true, is_approved: false
-      }, { onConflict: 'id' }).select('id');
-      if (profileError || !Array.isArray(profileRows) || !profileRows.length) {
-        signingUpInProgress = false; btn.disabled = false; btn.textContent = 'সাইন-আপ করুন';
-        showAuthError('অ্যাকাউন্ট প্রোফাইল সংরক্ষণ করা যায়নি: ' + (profileError?.message || 'প্রোফাইল তৈরি হয়েছে বলে নিশ্চিত হওয়া যায়নি।'));
-        await sb.auth.signOut();
-        return;
-      }
-
       await createAppNotification({
 
         recipientRole: 'admin',
