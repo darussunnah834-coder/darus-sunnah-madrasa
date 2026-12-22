@@ -6280,6 +6280,47 @@
     }
   }
 
+  // Password recovery links may return tokens in the URL fragment or a PKCE code.
+  // Establish the recovery session before allowing updateUser({ password }).
+  async function establishPasswordRecoverySession() {
+    if (!sb) return false;
+    try {
+      const url = new URL(window.location.href);
+      const code = url.searchParams.get('code');
+      if (code) {
+        const { data, error } = await sb.auth.exchangeCodeForSession(code);
+        if (error) throw error;
+        if (data && data.session) {
+          passwordRecoveryInProgress = true;
+          url.searchParams.delete('code');
+          window.history.replaceState({}, document.title, url.pathname + url.search + url.hash);
+          return true;
+        }
+      }
+
+      const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+      const accessToken = hashParams.get('access_token');
+      const refreshToken = hashParams.get('refresh_token');
+      const recoveryType = hashParams.get('type');
+      if (accessToken && refreshToken && (!recoveryType || recoveryType === 'recovery')) {
+        const { data, error } = await sb.auth.setSession({
+          access_token: accessToken,
+          refresh_token: refreshToken
+        });
+        if (error) throw error;
+        if (data && data.session) {
+          passwordRecoveryInProgress = true;
+          window.history.replaceState({}, document.title, url.pathname + url.search);
+          return true;
+        }
+      }
+      return false;
+    } catch (error) {
+      console.error('Password recovery session could not be established:', error);
+      return false;
+    }
+  }
+
   async function saveRecoveredPassword() {
     if (!sb) return;
     const password = document.getElementById('recoveryNewPassword').value;
@@ -6291,6 +6332,11 @@
     if (password !== confirm) { message.textContent = 'দুটি পাসওয়ার্ড মিলছে না।'; message.style.display = 'block'; return; }
     btn.disabled = true; btn.textContent = 'সংরক্ষণ হচ্ছে...';
     try {
+      const { data: sessionData, error: sessionError } = await sb.auth.getSession();
+      if (sessionError) throw sessionError;
+      if (!sessionData || !sessionData.session) {
+        throw new Error('রিসেট লিংকের সেশন পাওয়া যায়নি। Gmail-এর সর্বশেষ Password Reset ইমেইলের লিংকটি আবার খুলুন।');
+      }
       const { error } = await sb.auth.updateUser({ password });
       if (error) throw error;
       document.getElementById('passwordRecoveryModal').classList.remove('open');
@@ -10640,6 +10686,9 @@ th{background:#edf3ef!important;font-weight:700}tr{break-inside:avoid;page-break
     await loadPublicMadrasaInfo();
 
     if (!sb) { showLogin(); return; }
+
+    // Process recovery callback before checking the existing session.
+    await establishPasswordRecoverySession();
 
     sb.auth.onAuthStateChange(async (event, session) => {
 
