@@ -363,6 +363,14 @@
     .login-error { background: #fee2e2; color: #991b1b; padding: 10px 12px; border-radius: 6px; font-size: 0.86rem; margin-bottom: 12px; display: none; line-height: 1.45; }
 
     .login-success { background: #dcfce7; color: #166534; padding: 11px 13px; border-radius: 6px; font-size: 0.88rem; margin-bottom: 12px; display: none; line-height: 1.5; border: 1px solid #86efac; }
+    .password-reset-link { display:block; width:100%; margin:10px 0 0; padding:8px; border:0; background:transparent; color:#0f5132; text-decoration:underline; cursor:pointer; font:inherit; font-size:.9rem; }
+    .password-reset-modal { display:none; position:fixed; inset:0; z-index:10050; background:rgba(0,0,0,.55); align-items:center; justify-content:center; padding:16px; }
+    .password-reset-modal.open { display:flex; }
+    .password-reset-box { width:min(420px,100%); background:#fff; border-radius:12px; padding:22px; box-shadow:0 12px 40px rgba(0,0,0,.25); }
+    .password-reset-box h3 { margin:0 0 14px; color:#0f5132; }
+    .password-reset-box input { width:100%; box-sizing:border-box; padding:11px; margin:6px 0 12px; border:1px solid #cbd5e1; border-radius:7px; }
+    .password-reset-actions { display:flex; gap:8px; margin-top:8px; }
+    .password-reset-actions button { flex:1; }
 
     @media (max-width: 600px) {
 
@@ -2682,6 +2690,7 @@
         <button type="submit" class="btn" id="loginBtn" style="width:100%; margin-top:0;">অ্যাডমিন লগইন করুন</button>
 
       </form>
+      <button type="button" class="password-reset-link" id="forgotPasswordBtn" onclick="sendPasswordResetEmail()">পাসওয়ার্ড ভুলে গেছেন? পাসওয়ার্ড রিসেট করুন</button>
 
       <form id="signupForm" style="display:none;">
 
@@ -2747,6 +2756,21 @@
 
     </div>
 
+  </div>
+
+  <div id="passwordRecoveryModal" class="password-reset-modal" role="dialog" aria-modal="true" aria-labelledby="passwordRecoveryTitle">
+    <div class="password-reset-box">
+      <h3 id="passwordRecoveryTitle">নতুন পাসওয়ার্ড সেট করুন</h3>
+      <p style="margin:0 0 10px;color:#475569;">কমপক্ষে ৬ অক্ষরের নতুন পাসওয়ার্ড দিন।</p>
+      <label for="recoveryNewPassword">নতুন পাসওয়ার্ড</label>
+      <input type="password" id="recoveryNewPassword" minlength="6" autocomplete="new-password" placeholder="নতুন পাসওয়ার্ড">
+      <label for="recoveryConfirmPassword">নতুন পাসওয়ার্ড নিশ্চিত করুন</label>
+      <input type="password" id="recoveryConfirmPassword" minlength="6" autocomplete="new-password" placeholder="আবার লিখুন">
+      <div id="passwordRecoveryMessage" style="display:none;margin:4px 0 10px;color:#b91c1c;font-size:.88rem;"></div>
+      <div class="password-reset-actions">
+        <button type="button" class="btn" id="saveRecoveredPasswordBtn" onclick="saveRecoveredPassword()">পাসওয়ার্ড সংরক্ষণ করুন</button>
+      </div>
+    </div>
   </div>
 
 </div>
@@ -5458,8 +5482,10 @@
     const emailInput = document.getElementById('loginEmail');
 
     const loginBtn = document.getElementById('loginBtn');
+    const forgotPasswordBtn = document.getElementById('forgotPasswordBtn');
 
     if (mode === 'admin_login') {
+      if (forgotPasswordBtn) forgotPasswordBtn.style.display = 'block';
 
       document.getElementById('topBtnAdminLogin').classList.add('active');
 
@@ -5472,6 +5498,7 @@
       emailLabel.textContent = 'অ্যাডমিন ইমেইল *'; emailInput.placeholder = 'admin@madrasa.com'; loginBtn.textContent = 'অ্যাডমিন লগইন করুন';
 
     } else if (mode === 'user_login') {
+      if (forgotPasswordBtn) forgotPasswordBtn.style.display = 'block';
 
       document.getElementById('topBtnUserLogin').classList.add('active');
 
@@ -5484,6 +5511,7 @@
       emailLabel.textContent = 'ইউজার ইমেইল *'; emailInput.placeholder = 'user@example.com'; loginBtn.textContent = 'ইউজার লগইন করুন';
 
     } else if (mode === 'user_signup') {
+      if (forgotPasswordBtn) forgotPasswordBtn.style.display = 'none';
 
       document.getElementById('topBtnUserSignup').classList.add('active');
 
@@ -6226,6 +6254,57 @@
 
     else { watermarkImg.src = ''; watermarkBox.style.display = 'none'; }
 
+  }
+
+  let passwordRecoveryInProgress = false;
+
+  async function sendPasswordResetEmail() {
+    clearAuthMessages();
+    if (!sb) { showAuthError('Supabase সংযোগ পাওয়া যায়নি।'); return; }
+    const email = document.getElementById('loginEmail').value.trim();
+    if (!email) { showAuthError('পাসওয়ার্ড রিসেটের জন্য আগে আপনার ইমেইল লিখুন।'); document.getElementById('loginEmail').focus(); return; }
+    const btn = document.getElementById('forgotPasswordBtn');
+    btn.disabled = true;
+    const oldText = btn.textContent;
+    btn.textContent = 'রিসেট ইমেইল পাঠানো হচ্ছে...';
+    try {
+      const redirectTo = window.location.origin + window.location.pathname;
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo });
+      if (error) throw error;
+      showAuthSuccess('পাসওয়ার্ড রিসেটের ইমেইল পাঠানো হয়েছে। ইনবক্স ও Spam/Junk ফোল্ডার দেখুন। ইমেইলের লিংকে ক্লিক করলে এই ওয়েবসাইটে ফিরে এসে নতুন পাসওয়ার্ড দিতে পারবেন।');
+    } catch (error) {
+      showAuthError('পাসওয়ার্ড রিসেট ইমেইল পাঠানো যায়নি: ' + (error.message || error));
+    } finally {
+      btn.disabled = false;
+      btn.textContent = oldText;
+    }
+  }
+
+  async function saveRecoveredPassword() {
+    if (!sb) return;
+    const password = document.getElementById('recoveryNewPassword').value;
+    const confirm = document.getElementById('recoveryConfirmPassword').value;
+    const message = document.getElementById('passwordRecoveryMessage');
+    const btn = document.getElementById('saveRecoveredPasswordBtn');
+    message.style.display = 'none';
+    if (password.length < 6) { message.textContent = 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।'; message.style.display = 'block'; return; }
+    if (password !== confirm) { message.textContent = 'দুটি পাসওয়ার্ড মিলছে না।'; message.style.display = 'block'; return; }
+    btn.disabled = true; btn.textContent = 'সংরক্ষণ হচ্ছে...';
+    try {
+      const { error } = await sb.auth.updateUser({ password });
+      if (error) throw error;
+      document.getElementById('passwordRecoveryModal').classList.remove('open');
+      document.getElementById('recoveryNewPassword').value = '';
+      document.getElementById('recoveryConfirmPassword').value = '';
+      showAuthSuccess('নতুন পাসওয়ার্ড সফলভাবে সংরক্ষিত হয়েছে। এখন এই পাসওয়ার্ড দিয়ে লগইন করতে পারবেন।');
+      await sb.auth.signOut();
+      showLogin();
+    } catch (error) {
+      message.textContent = 'পাসওয়ার্ড পরিবর্তন করা যায়নি: ' + (error.message || error);
+      message.style.display = 'block';
+    } finally {
+      btn.disabled = false; btn.textContent = 'পাসওয়ার্ড সংরক্ষণ করুন';
+    }
   }
 
   document.getElementById('loginForm').addEventListener('submit', async (e) => {
@@ -10566,6 +10645,12 @@ th{background:#edf3ef!important;font-weight:700}tr{break-inside:avoid;page-break
 
       if (signingUpInProgress) return;
 
+      if (event === 'PASSWORD_RECOVERY') {
+        passwordRecoveryInProgress = true;
+        document.getElementById('passwordRecoveryModal').classList.add('open');
+        return;
+      }
+
       if (session) await showApp(session.user);
 
       else showLogin();
@@ -10574,9 +10659,9 @@ th{background:#edf3ef!important;font-weight:700}tr{break-inside:avoid;page-break
 
     const { data: { session } } = await sb.auth.getSession();
 
-    if (session) await showApp(session.user);
+    if (session && !passwordRecoveryInProgress) await showApp(session.user);
 
-    else {   await resolveLogoFromStorageIfMissing();   await loadHomepageGallery();   showLogin(); }
+    else if (!session) {   await resolveLogoFromStorageIfMissing();   await loadHomepageGallery();   showLogin(); }
 
   })();
 
