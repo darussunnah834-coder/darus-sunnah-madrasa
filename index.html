@@ -2640,48 +2640,59 @@
 
 
 <style id="id-card-custom-background-final-fix">
-/* কাস্টম ব্যাকগ্রাউন্ড থাকলে আপলোড করা ছবিই হবে একমাত্র কার্ড-ডিজাইন; পুরোনো রঙ/আকৃতি আর মিশবে না। */
+/* আপলোড করা ছবিটি একমাত্র ব্যাকগ্রাউন্ড টেমপ্লেট; পুরোনো কার্ডের কোনো রঙ/আকৃতি তার উপর আঁকা হবে না। */
 .id-card.has-custom-background {
   position: relative !important;
   isolation: isolate !important;
-  background-color: transparent !important;
+  overflow: hidden !important;
+  background: transparent !important;
+  background-image: none !important;
+}
+.id-card.has-custom-background::before {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 0 !important;
+  pointer-events: none !important;
   background-image: var(--id-card-background-image) !important;
   background-size: 100% 100% !important;
   background-position: center center !important;
   background-repeat: no-repeat !important;
 }
-.id-card.has-custom-background .id-top-bg {
+/* পুরোনো নীল হেডার, ঢেউ, ওয়াটারমার্ক ও নিচের সাজসজ্জা পুরোপুরি বন্ধ। */
+.id-card.has-custom-background .id-top-bg,
+.id-card.has-custom-background .id-top-diag-overlay,
+.id-card.has-custom-background .id-wave-cut,
+.id-card.has-custom-background .id-bottom-area,
+.id-card.has-custom-background .id-bottom-bar,
+.id-card.has-custom-background .id-bottom-left-accent,
+.id-card.has-custom-background .id-leaf-cluster,
+.id-card.has-custom-background .id-card-watermark {
   background: transparent !important;
   background-color: transparent !important;
   background-image: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
 }
 .id-card.has-custom-background .id-top-diag-overlay,
 .id-card.has-custom-background .id-wave-cut,
 .id-card.has-custom-background .id-bottom-bar,
 .id-card.has-custom-background .id-bottom-left-accent,
-.id-card.has-custom-background .id-leaf-cluster {
-  display: none !important;
-  background: none !important;
-  background-image: none !important;
-  border: 0 !important;
-  box-shadow: none !important;
-}
-.id-card.has-custom-background .id-bottom-area {
-  background: transparent !important;
-  background-image: none !important;
-  border: 0 !important;
-}
+.id-card.has-custom-background .id-leaf-cluster,
 .id-card.has-custom-background .id-card-watermark {
   display: none !important;
 }
-.id-card.has-custom-background .id-header-stack,
+.id-card.has-custom-background .id-top-bg,
 .id-card.has-custom-background .id-card-title-row,
 .id-card.has-custom-background .id-avatar-wrap,
 .id-card.has-custom-background .id-body,
 .id-card.has-custom-background .id-sig-footer {
   position: relative !important;
-  z-index: 2 !important;
+  z-index: 1 !important;
 }
+.id-card.has-custom-background .id-top-bg { flex-shrink: 0 !important; }
+.id-card.has-custom-background .id-header-stack { position: relative !important; z-index: 1 !important; }
+.id-card.has-custom-background .id-bottom-area { height: 0 !important; flex: 0 0 0 !important; }
 </style>
 </head>
 
@@ -8513,6 +8524,7 @@
       .map(node => node.outerHTML).join('\n');
     const rootStyle = document.documentElement.getAttribute('style') || '';
     return `${copied}
+      ${rootStyle ? `<style id="id-card-print-root-vars">:root { ${rootStyle} }</style>` : ''}
       <style>
         @page { size: A4 portrait; margin: 0; }
         html, body { width: 210mm !important; min-width: 210mm !important; margin: 0 !important; padding: 0 !important; background: #fff !important; }
@@ -8540,6 +8552,7 @@
           -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important;
         }
         .id-card-print-root img { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        .id-card-print-root .id-card.has-custom-background::before { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
         @media print {
           html, body { width: 210mm !important; margin: 0 !important; padding: 0 !important; }
           .id-card-print-root { width: 210mm !important; }
