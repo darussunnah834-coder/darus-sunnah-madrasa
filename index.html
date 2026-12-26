@@ -7347,9 +7347,8 @@
         submitted_by: publicAdmissionMode ? null : currentAuthUserId
       };
 
-      const { data, error } = await sb.from('students').insert([payload]).select();
+      const { error } = await sb.from('students').insert([payload]);
       if (error) throw error;
-      if (!Array.isArray(data) || !data[0]) throw new Error('ডাটাবেজে রেকর্ড তৈরি হয়েছে কি না নিশ্চিত হওয়া যায়নি।');
 
       if (!isAdmin && !publicAdmissionMode) {
         try {
