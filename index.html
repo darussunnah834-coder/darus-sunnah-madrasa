@@ -2591,6 +2591,22 @@
 
     /* রেফারেন্স ছবির বিন্যাস অনুযায়ী আইডি কার্ডের নকশা */
     .id-card { width:54mm!important; height:85mm!important; min-width:54mm!important; max-width:54mm!important; border:1.2px solid #1591ea!important; border-radius:6mm!important; overflow:hidden!important; display:flex!important; flex-direction:column!important; justify-content:flex-start!important; background:#dceffc!important; color:#10283c!important; position:relative!important; box-shadow:0 4px 14px rgba(0,0,0,.16); -webkit-print-color-adjust:exact!important; print-color-adjust:exact!important; }
+    /* আপলোড করা ব্যাকগ্রাউন্ড ছবিকে কার্ডের রঙের ওপর অগ্রাধিকার দিন */
+    .id-card.has-custom-background {
+      background-color: transparent !important;
+      background-image: var(--id-card-background-image) !important;
+      background-size: 100% 100% !important;
+      background-position: center !important;
+      background-repeat: no-repeat !important;
+    }
+    .id-card.has-custom-background .id-top-bg,
+    .id-card.has-custom-background .id-top-diag-overlay,
+    .id-card.has-custom-background .id-wave-cut,
+    .id-card.has-custom-background .id-bottom-bar {
+      background: transparent !important;
+      background-image: none !important;
+      border-color: transparent !important;
+    }
     .id-card-watermark { top:66%!important; width:28mm!important; height:28mm!important; opacity:.10!important; }
     .id-top-bg { flex:0 0 36mm!important; height:36mm!important; padding:3.6mm 2mm 0!important; background-color:#0878c7!important; background-image:linear-gradient(164deg,transparent 0 57%,rgba(3,69,126,.52) 57.3% 100%),linear-gradient(135deg,#07558f 0%,#0878c7 55%,#1599e8 100%)!important; border-radius:5mm 5mm 0 0!important; }
     .id-top-diag-overlay { background:linear-gradient(162deg,transparent 53%,rgba(7,57,102,.28) 53.4%)!important; }
