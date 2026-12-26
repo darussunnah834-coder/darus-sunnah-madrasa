@@ -1900,7 +1900,7 @@
 
       position: relative; width: 54mm; height: 85mm; border-radius: 12px; overflow: hidden;
 
-      background-color: var(--id-card-bg); background-image: var(--id-card-background-image, none); background-size: 100% 100%; background-position: center; background-repeat: no-repeat; border: 1.2px solid var(--id-card-border); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+      background: var(--id-card-bg); border: 1.2px solid var(--id-card-border); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
 
       display: flex; flex-direction: column; justify-content: space-between; color: #082f49;
 
@@ -1939,11 +1939,6 @@
       padding: 4px 5px 0; text-align: center; color: #ffffff;
 
     }
-
-    .id-card.has-custom-background .id-top-bg { background: transparent; }
-    .id-card.has-custom-background .id-top-diag-overlay { background: transparent; }
-    .id-card.has-custom-background .id-wave-cut { background: transparent; border: 0; }
-    .id-card.has-custom-background .id-bottom-bar { background: transparent; }
 
     .id-top-diag-overlay {
 
@@ -2591,22 +2586,6 @@
 
     /* রেফারেন্স ছবির বিন্যাস অনুযায়ী আইডি কার্ডের নকশা */
     .id-card { width:54mm!important; height:85mm!important; min-width:54mm!important; max-width:54mm!important; border:1.2px solid #1591ea!important; border-radius:6mm!important; overflow:hidden!important; display:flex!important; flex-direction:column!important; justify-content:flex-start!important; background:#dceffc!important; color:#10283c!important; position:relative!important; box-shadow:0 4px 14px rgba(0,0,0,.16); -webkit-print-color-adjust:exact!important; print-color-adjust:exact!important; }
-    /* আপলোড করা ব্যাকগ্রাউন্ড ছবিকে কার্ডের রঙের ওপর অগ্রাধিকার দিন */
-    .id-card.has-custom-background {
-      background-color: transparent !important;
-      background-image: var(--id-card-background-image) !important;
-      background-size: 100% 100% !important;
-      background-position: center !important;
-      background-repeat: no-repeat !important;
-    }
-    .id-card.has-custom-background .id-top-bg,
-    .id-card.has-custom-background .id-top-diag-overlay,
-    .id-card.has-custom-background .id-wave-cut,
-    .id-card.has-custom-background .id-bottom-bar {
-      background: transparent !important;
-      background-image: none !important;
-      border-color: transparent !important;
-    }
     .id-card-watermark { top:66%!important; width:28mm!important; height:28mm!important; opacity:.10!important; }
     .id-top-bg { flex:0 0 36mm!important; height:36mm!important; padding:3.6mm 2mm 0!important; background-color:#0878c7!important; background-image:linear-gradient(164deg,transparent 0 57%,rgba(3,69,126,.52) 57.3% 100%),linear-gradient(135deg,#07558f 0%,#0878c7 55%,#1599e8 100%)!important; border-radius:5mm 5mm 0 0!important; }
     .id-top-diag-overlay { background:linear-gradient(162deg,transparent 53%,rgba(7,57,102,.28) 53.4%)!important; }
@@ -2638,62 +2617,6 @@
 
 </style>
 
-
-<style id="id-card-custom-background-final-fix">
-/* আপলোড করা ছবিটি একমাত্র ব্যাকগ্রাউন্ড টেমপ্লেট; পুরোনো কার্ডের কোনো রঙ/আকৃতি তার উপর আঁকা হবে না। */
-.id-card.has-custom-background {
-  position: relative !important;
-  isolation: isolate !important;
-  overflow: hidden !important;
-  background: transparent !important;
-  background-image: none !important;
-}
-.id-card.has-custom-background::before {
-  content: "" !important;
-  position: absolute !important;
-  inset: 0 !important;
-  z-index: 0 !important;
-  pointer-events: none !important;
-  background-image: var(--id-card-background-image) !important;
-  background-size: 100% 100% !important;
-  background-position: center center !important;
-  background-repeat: no-repeat !important;
-}
-/* পুরোনো নীল হেডার, ঢেউ, ওয়াটারমার্ক ও নিচের সাজসজ্জা পুরোপুরি বন্ধ। */
-.id-card.has-custom-background .id-top-bg,
-.id-card.has-custom-background .id-top-diag-overlay,
-.id-card.has-custom-background .id-wave-cut,
-.id-card.has-custom-background .id-bottom-area,
-.id-card.has-custom-background .id-bottom-bar,
-.id-card.has-custom-background .id-bottom-left-accent,
-.id-card.has-custom-background .id-leaf-cluster,
-.id-card.has-custom-background .id-card-watermark {
-  background: transparent !important;
-  background-color: transparent !important;
-  background-image: none !important;
-  border-color: transparent !important;
-  box-shadow: none !important;
-}
-.id-card.has-custom-background .id-top-diag-overlay,
-.id-card.has-custom-background .id-wave-cut,
-.id-card.has-custom-background .id-bottom-bar,
-.id-card.has-custom-background .id-bottom-left-accent,
-.id-card.has-custom-background .id-leaf-cluster,
-.id-card.has-custom-background .id-card-watermark {
-  display: none !important;
-}
-.id-card.has-custom-background .id-top-bg,
-.id-card.has-custom-background .id-card-title-row,
-.id-card.has-custom-background .id-avatar-wrap,
-.id-card.has-custom-background .id-body,
-.id-card.has-custom-background .id-sig-footer {
-  position: relative !important;
-  z-index: 1 !important;
-}
-.id-card.has-custom-background .id-top-bg { flex-shrink: 0 !important; }
-.id-card.has-custom-background .id-header-stack { position: relative !important; z-index: 1 !important; }
-.id-card.has-custom-background .id-bottom-area { height: 0 !important; flex: 0 0 0 !important; }
-</style>
 </head>
 
 <body>
@@ -4148,8 +4071,8 @@
               <label>আইডি কার্ড ব্যাকগ্রাউন্ড কালার ছবি (ঐচ্ছিক)</label>
 
               <input type="file" id="setIdBgColorFile" accept="image/*" onchange="handleIdBgColorImageUpload(this)">
-              <img id="idCardBackgroundPreview" alt="আইডি কার্ড ব্যাকগ্রাউন্ড প্রিভিউ" style="display:none;width:110px;height:170px;object-fit:cover;border:1px solid #cbd5e1;border-radius:8px;margin-top:8px;">
-              <small id="idBgColorAppliedNote" style="color:#0369a1; font-weight:600; margin-top:4px;">ব্যাকগ্রাউন্ড ছবি নির্বাচন করে তথ্য সংরক্ষণ করুন।</small>
+
+              <small id="idBgColorAppliedNote" style="color:#0369a1; font-weight:600; margin-top:4px;">বর্তমান কার্ড ব্যাকগ্রাউন্ড: সংযুক্ত নীল রঙ (#1591EA)</small>
 
             </div>
 
@@ -4594,9 +4517,7 @@
 
     logo_url: cachedLogoUrl,
 
-    signature_url: '',
-
-    id_card_background_url: ''
+    signature_url: ''
 
   };
 
@@ -4837,32 +4758,17 @@
   }
 
   async function handleIdBgColorImageUpload(inputEl) {
-    const file = inputEl?.files?.[0];
-    if (!file || !file.type.startsWith('image/')) return;
-    const preview = document.getElementById('idCardBackgroundPreview');
-    if (preview) {
-      if (preview.dataset.objectUrl) URL.revokeObjectURL(preview.dataset.objectUrl);
-      const objectUrl = URL.createObjectURL(file);
-      preview.src = objectUrl;
-      preview.dataset.objectUrl = objectUrl;
-      preview.style.display = 'block';
-    }
-    const note = document.getElementById('idBgColorAppliedNote');
-    if (note) note.textContent = 'ব্যাকগ্রাউন্ড ছবি নির্বাচন করা হয়েছে। নিচের “তথ্য সংরক্ষণ করুন” বাটনে ক্লিক করে সংরক্ষণ করুন।';
-  }
 
-  function applyIdCardBackgroundImage(url) {
-    const safeUrl = String(url || '').trim();
-    if (safeUrl) {
-      document.documentElement.style.setProperty('--id-card-background-image', `url("${safeUrl.replace(/["\\]/g, '')}")`);
-    } else {
-      document.documentElement.style.removeProperty('--id-card-background-image');
-    }
-    const preview = document.getElementById('idCardBackgroundPreview');
-    if (preview && safeUrl) { preview.src = safeUrl; preview.style.display = 'block'; }
-    const note = document.getElementById('idBgColorAppliedNote');
-    if (note) note.textContent = safeUrl ? 'আইডি কার্ডের ব্যাকগ্রাউন্ড ছবি সংরক্ষিত আছে।' : 'কোনো ব্যাকগ্রাউন্ড ছবি সংরক্ষিত নেই।';
-    generateIdCard();
+    const file = inputEl?.files?.[0];
+
+    if (!file || !file.type.startsWith('image/')) return;
+
+    const extractedHex = await extractDominantHexFromFile(file);
+
+    applyIdCardThemeColor(extractedHex, true);
+
+    alert(`সংযুক্ত ছবি থেকে স্বয়ংক্রিয়ভাবে ব্যাকগ্রাউন্ড রঙ (${extractedHex.toUpperCase()}) নির্ধারণ করে আইডি কার্ডে প্রয়োগ করা হয়েছে!`);
+
   }
 
   function toBnNum(num) {
@@ -7232,7 +7138,6 @@
     if (document.getElementById('setMuhtamimMobile')) document.getElementById('setMuhtamimMobile').value = institutionData.muhtamim_mobile || '';
 
     if (document.getElementById('setAcademicYear')) document.getElementById('setAcademicYear').value = institutionData.academic_year || '';
-    applyIdCardBackgroundImage(institutionData.id_card_background_url || '');
     fillPublicMadrasaEditor();
     renderPublicMadrasaContent();
 
@@ -7334,13 +7239,10 @@
     const logoFile = document.getElementById('setLogoFile').files[0];
 
     const sigFile = document.getElementById('setSigFile').files[0];
-    const idBgFile = document.getElementById('setIdBgColorFile')?.files?.[0];
 
     const logoUrl = logoFile ? await uploadFile(logoFile, 'logos') : institutionData.logo_url;
 
     const sigUrl = sigFile ? await uploadFile(sigFile, 'signatures') : institutionData.signature_url;
-    const idCardBackgroundUrl = idBgFile ? await uploadFile(idBgFile, 'id-card-backgrounds') : (institutionData.id_card_background_url || '');
-    if (idBgFile && !idCardBackgroundUrl) { btn.disabled = false; btn.textContent = 'তথ্য সংরক্ষণ করুন'; return; }
 
     const payload = {
 
@@ -7360,9 +7262,7 @@
 
       logo_url: logoUrl,
 
-      signature_url: sigUrl,
-
-      id_card_background_url: idCardBackgroundUrl
+      signature_url: sigUrl
 
     };
 
@@ -7390,9 +7290,6 @@
       institutionData.madrasa_name_ar = arVal;
 
       if (logoUrl) { institutionData.logo_url = logoUrl; saveLogoCache(logoUrl); }
-      institutionData.id_card_background_url = idCardBackgroundUrl;
-      applyIdCardBackgroundImage(idCardBackgroundUrl);
-      document.getElementById('setIdBgColorFile').value = '';
 
       document.getElementById('setLogoFile').value = '';
 
@@ -8225,7 +8122,6 @@
 
     const s = approved.find(x => x.id === selectedId) || { id: '০১', student_name: 'শিক্ষার্থী', father_name: '-', admission_class: '-', guardian_mobile: '-' };
 
-    cardEl.classList.toggle('has-custom-background', !!institutionData.id_card_background_url);
     cardEl.innerHTML = buildPortraitIdCardHTML(s);
 
   }
@@ -8484,7 +8380,7 @@
     let html = '';
     for (let i = 0; i < students.length; i += CARDS_PER_A4_PAGE) {
       const pageStudents = students.slice(i, i + CARDS_PER_A4_PAGE);
-      html += `<div class="a4-page-sheet">${pageStudents.map(st => `<div class="id-card${institutionData.id_card_background_url ? ' has-custom-background' : ''}">${buildPortraitIdCardHTML(st)}</div>`).join('')}</div>`;
+      html += `<div class="a4-page-sheet">${pageStudents.map(st => `<div class="id-card">${buildPortraitIdCardHTML(st)}</div>`).join('')}</div>`;
     }
     pages.innerHTML = html;
     const cls = document.getElementById('batchCardClassFilter')?.value || 'ALL';
@@ -8524,7 +8420,6 @@
       .map(node => node.outerHTML).join('\n');
     const rootStyle = document.documentElement.getAttribute('style') || '';
     return `${copied}
-      ${rootStyle ? `<style id="id-card-print-root-vars">:root { ${rootStyle} }</style>` : ''}
       <style>
         @page { size: A4 portrait; margin: 0; }
         html, body { width: 210mm !important; min-width: 210mm !important; margin: 0 !important; padding: 0 !important; background: #fff !important; }
@@ -8552,7 +8447,6 @@
           -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important;
         }
         .id-card-print-root img { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-        .id-card-print-root .id-card.has-custom-background::before { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
         @media print {
           html, body { width: 210mm !important; margin: 0 !important; padding: 0 !important; }
           .id-card-print-root { width: 210mm !important; }
@@ -8611,7 +8505,7 @@
     const student = approved.find(x => Number(x.id) === Number(selectedId));
     if (!student) { alert('কোনো অনুমোদিত শিক্ষার্থী নির্বাচন করা হয়নি।'); return; }
 
-    const sheet = `<div class="a4-page-sheet single-card-sheet"><div class="id-card${institutionData.id_card_background_url ? ' has-custom-background' : ''}">${buildPortraitIdCardHTML(student)}</div></div>`;
+    const sheet = `<div class="a4-page-sheet single-card-sheet"><div class="id-card">${buildPortraitIdCardHTML(student)}</div></div>`;
     printIdCardSheetsInNewWindow(sheet);
   }
 
@@ -8625,7 +8519,7 @@
     let sheetsHTML = '';
     for (let i = 0; i < students.length; i += CARDS_PER_A4_PAGE) {
       const pageStudents = students.slice(i, i + CARDS_PER_A4_PAGE);
-      sheetsHTML += `<div class="a4-page-sheet">${pageStudents.map(student => `<div class="id-card${institutionData.id_card_background_url ? ' has-custom-background' : ''}">${buildPortraitIdCardHTML(student)}</div>`).join('')}</div>`;
+      sheetsHTML += `<div class="a4-page-sheet">${pageStudents.map(student => `<div class="id-card">${buildPortraitIdCardHTML(student)}</div>`).join('')}</div>`;
     }
     printIdCardSheetsInNewWindow(sheetsHTML);
   }
