@@ -2032,7 +2032,7 @@
 
     }
 
-    .id-body { position: relative; z-index: 3; padding: 7px 9px 1px; text-align: center; flex: 1; display: flex; flex-direction: column; }
+    .id-body { position: relative; z-index: 3; padding: 7px 9px 18px; text-align: center; flex: 1; display: flex; flex-direction: column; }
 
     .id-student-name { margin: 0 0 3px; font-size: 12.2px; font-weight: 700; color: var(--id-top-dark); }
 
@@ -2046,11 +2046,11 @@
 
     .id-info-val { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    .id-sig-footer { position: relative; z-index: 3; display: flex; flex-direction: column; align-items: flex-end; padding: 0 9px 1px; margin-top: auto; }
+    .id-sig-footer { position: absolute; z-index: 4; right: 9px; bottom: 14px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 1px; min-width: 58px; padding: 0; margin: 0; }
 
-    .id-muhtamim-sig-img { max-height: 14px; max-width: 56px; object-fit: contain; }
+    .id-muhtamim-sig-img { display: block; max-height: 12px; max-width: 58px; object-fit: contain; }
 
-    .id-muhtamim-sig-line { font-size: 6.4px; font-weight: 700; color: var(--id-top-dark); border-top: 0.8px solid var(--id-top-dark); padding-top: 0.5px; }
+    .id-muhtamim-sig-line { min-width: 58px; box-sizing: border-box; text-align: center; font-size: 6.4px; font-weight: 700; line-height: 1.15; color: var(--id-top-dark); border-top: 0.8px solid var(--id-top-dark); padding-top: 1px; }
 
     .id-bottom-area { position: relative; z-index: 3; height: 13px; }
 
