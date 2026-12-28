@@ -2590,7 +2590,50 @@
     .id-top-bg { flex:0 0 36mm!important; height:36mm!important; padding:3.6mm 2mm 0!important; background-color:#0878c7!important; background-image:linear-gradient(164deg,transparent 0 57%,rgba(3,69,126,.52) 57.3% 100%),linear-gradient(135deg,#07558f 0%,#0878c7 55%,#1599e8 100%)!important; border-radius:5mm 5mm 0 0!important; }
     .id-top-diag-overlay { background:linear-gradient(162deg,transparent 53%,rgba(7,57,102,.28) 53.4%)!important; }
     .id-wave-cut { left:-12%!important; right:-12%!important; bottom:-4.5mm!important; height:10mm!important; background:#dceffc!important; border-radius:50% 50% 0 0 / 32% 32% 0 0!important; }
-    .id-header-stack { display:none!important; }
+    .id-header-stack {
+      position:relative!important;
+      z-index:3!important;
+      display:flex!important;
+      flex-direction:column!important;
+      align-items:center!important;
+      gap:.35mm!important;
+    }
+    .id-logo-box {
+      width:7.5mm!important;
+      height:7.5mm!important;
+      min-width:7.5mm!important;
+      min-height:7.5mm!important;
+      border:.7mm solid #f5a900!important;
+      border-radius:50%!important;
+      background:#fff!important;
+    }
+    .id-logo-box img {
+      width:100%!important;
+      height:100%!important;
+      object-fit:cover!important;
+    }
+    .id-name-ar {
+      display:block!important;
+      font-size:9.5px!important;
+      line-height:1.15!important;
+      color:#fff2a6!important;
+      white-space:nowrap!important;
+    }
+    .id-name-bn {
+      display:block!important;
+      margin:0!important;
+      font-size:9.5px!important;
+      line-height:1.05!important;
+      color:#fff!important;
+      white-space:nowrap!important;
+    }
+    .id-name-en {
+      display:block!important;
+      font-size:5.8px!important;
+      line-height:1.05!important;
+      color:#fff39a!important;
+      white-space:nowrap!important;
+    }
     .id-logo-box { width:8mm!important; height:8mm!important; border:.7mm solid #f5a900!important; background:#fff!important; margin-bottom:.4mm!important; }
     .id-name-ar { font-size:10.5px!important; line-height:1.25!important; color:#fff2a6!important; white-space:nowrap; }
     .id-name-bn { font-size:10.2px!important; line-height:1.12!important; white-space:nowrap; color:#fff!important; }
@@ -10884,7 +10927,51 @@ th{background:#edf3ef!important;font-weight:700}tr{break-inside:avoid;page-break
       repeating-linear-gradient(45deg, transparent 0 7px, rgba(255,255,255,.42) 7px 8px),
       repeating-linear-gradient(-45deg, transparent 0 7px, rgba(255,255,255,.22) 7px 8px);
   }
-  .id-header-stack { display:none!important; }
+  .id-header-stack {
+    position:relative!important;
+    z-index:3!important;
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:center!important;
+    gap:.35mm!important;
+  }
+  .id-logo-box {
+    display:block!important;
+    width:7.5mm!important;
+    height:7.5mm!important;
+    min-width:7.5mm!important;
+    min-height:7.5mm!important;
+    border:.7mm solid #f5a900!important;
+    border-radius:50%!important;
+    background:#fff!important;
+  }
+  .id-logo-box img {
+    width:100%!important;
+    height:100%!important;
+    object-fit:cover!important;
+  }
+  .id-name-ar {
+    display:block!important;
+    font-size:9.5px!important;
+    line-height:1.15!important;
+    color:#fff2a6!important;
+    white-space:nowrap!important;
+  }
+  .id-name-bn {
+    display:block!important;
+    margin:0!important;
+    font-size:9.5px!important;
+    line-height:1.05!important;
+    color:#fff!important;
+    white-space:nowrap!important;
+  }
+  .id-name-en {
+    display:block!important;
+    font-size:5.8px!important;
+    line-height:1.05!important;
+    color:#fff39a!important;
+    white-space:nowrap!important;
+  }
   .id-card-title-row { display:none!important; }
   .id-wave-cut {
     display:block!important;
