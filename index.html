@@ -4964,6 +4964,19 @@
       });
     }
 
+    const exportStyle = document.createElement('style');
+    exportStyle.textContent = `
+      * { box-sizing: border-box; }
+      body, html { background:#fff!important; }
+      table { border-collapse:collapse!important; table-layout:auto!important; }
+      th, td { border:.5px solid #111!important; vertical-align:middle!important; }
+      .no-print, button, input, select, textarea { display:none!important; }
+      .list-print-header { display:block!important; text-align:center!important; margin:0 0 8px!important; }
+      .madrasa-stylish-name { margin:0!important; }
+      .print-doc-box, .list-print-header, table, tr { break-inside:avoid; page-break-inside:avoid; }
+    `;
+    clone.appendChild(exportStyle);
+
     const wrapper = document.createElement('div');
     wrapper.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px;background:#fff;z-index:-1;';
     clone.style.boxSizing = 'border-box';
@@ -11162,6 +11175,88 @@ th{background:#edf3ef!important;font-weight:700}tr{break-inside:avoid;page-break
   })();
 
 </script>
+
+<style id="global-a4-print-normalizer">
+  @media print {
+    @page {
+      size: A4 portrait;
+      margin: 8mm;
+    }
+
+    body:has(.print-target) {
+      width: 210mm !important;
+      min-width: 210mm !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      background: #fff !important;
+    }
+
+    .print-target[id$="ListPrintArea"],
+    .print-target#printElementList,
+    .print-target#studentListPrintArea,
+    .print-target#feeListPrintArea,
+    .print-target#routineListPrintArea,
+    .print-target#noticeListPrintArea,
+    .print-target#questionListPrintArea,
+    .print-target#staffListPrintArea,
+    .print-target#usersListPrintArea,
+    .print-target#resultListPrintArea,
+    .print-target#myApplicationsPrintArea,
+    .print-target#adminApplicationsPrintArea {
+      width: 194mm !important;
+      max-width: 194mm !important;
+      min-width: 194mm !important;
+      height: auto !important;
+      max-height: none !important;
+      margin: 0 auto !important;
+      padding: 0 !important;
+      box-sizing: border-box !important;
+      overflow: visible !important;
+      background: #fff !important;
+      box-shadow: none !important;
+    }
+
+    .print-target table {
+      width: 100% !important;
+      max-width: 100% !important;
+      table-layout: auto !important;
+      border-collapse: collapse !important;
+      border-spacing: 0 !important;
+      font-size: 8.5pt !important;
+    }
+
+    .print-target th,
+    .print-target td {
+      box-sizing: border-box !important;
+      border: .25mm solid #111 !important;
+      padding: 1.5mm 1mm !important;
+      overflow-wrap: anywhere !important;
+      word-break: normal !important;
+      vertical-align: middle !important;
+    }
+
+    .print-target .list-print-header {
+      display: block !important;
+      width: 100% !important;
+      margin: 0 0 4mm !important;
+      text-align: center !important;
+    }
+
+    .print-target .no-print,
+    .print-target button,
+    .print-target input,
+    .print-target select,
+    .print-target textarea {
+      display: none !important;
+    }
+
+    .print-target tr,
+    .print-target .list-print-header {
+      break-inside: avoid !important;
+      page-break-inside: avoid !important;
+    }
+  }
+</style>
 
 <style>
   /* Reference-card override: keep the existing 54mm x 85mm card size and
