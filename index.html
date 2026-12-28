@@ -8417,10 +8417,19 @@
     generateIdCard();
 
     const previewCard = document.getElementById('idCardPrintArea');
+    const exportWrapper = document.createElement('div');
+    exportWrapper.style.cssText = 'position:fixed!important;left:-10000px!important;top:0!important;width:54mm!important;height:85mm!important;margin:0!important;padding:0!important;background:#dceffc!important;';
+    const cardClone = previewCard.cloneNode(true);
+    cardClone.removeAttribute('id');
+    cardClone.classList.add('id-card-export-card');
+    cardClone.style.cssText = 'position:relative!important;width:54mm!important;min-width:54mm!important;max-width:54mm!important;height:85mm!important;min-height:85mm!important;max-height:85mm!important;margin:0!important;box-sizing:border-box!important;overflow:hidden!important;display:block!important;';
+    exportWrapper.appendChild(cardClone);
+    document.body.appendChild(exportWrapper);
+    await waitForImagesInElement(cardClone);
 
     const safeName = String(s.student_name || 'Student').replace(/[\\/:*?"<>|]+/g, '_').replace(/\s+/g, '_');
-
-    await renderElementToJpgDownload(previewCard, `ID_Card_${safeNumericId(s.id)}_${safeName}.jpg`);
+    await renderElementToJpgDownload(exportWrapper, `ID_Card_${safeNumericId(s.id)}_${safeName}.jpg`);
+    exportWrapper.remove();
 
   }
 
@@ -11478,6 +11487,47 @@ th{background:#edf3ef!important;font-weight:700}tr{break-inside:avoid;page-break
     right:1mm!important;
     bottom:.2mm!important;
   }
+</style>
+
+<style id="id-card-canonical-preview-print">
+  .id-card,
+  .id-card-export-card,
+  .id-card-print-root .id-card,
+  .a4-page-sheet .id-card {
+    position:relative!important;
+    width:54mm!important; min-width:54mm!important; max-width:54mm!important;
+    height:85mm!important; min-height:85mm!important; max-height:85mm!important;
+    box-sizing:border-box!important; overflow:hidden!important;
+    display:block!important; flex:none!important;
+    border:1.2px solid #1591ea!important; border-radius:6mm!important;
+    background:#dceffc!important; box-shadow:none!important;
+  }
+  .id-card-watermark { display:flex!important; position:absolute!important; left:50%!important; top:64%!important; transform:translate(-50%,-50%)!important; width:28mm!important; height:28mm!important; opacity:.11!important; z-index:1!important; }
+  .id-card-watermark img { width:100%!important; height:100%!important; object-fit:contain!important; }
+  .id-top-bg { display:block!important; position:absolute!important; left:0!important; top:0!important; width:100%!important; height:36mm!important; min-height:36mm!important; padding:3.6mm 2mm 0!important; box-sizing:border-box!important; background:linear-gradient(135deg,#07558f 0%,#0878c7 55%,#1599e8 100%)!important; border-radius:5mm 5mm 0 0!important; z-index:2!important; }
+  .id-top-diag-overlay { display:block!important; position:absolute!important; inset:0!important; background:linear-gradient(162deg,transparent 53%,rgba(7,57,102,.28) 53.4%)!important; z-index:0!important; }
+  .id-header-stack { display:flex!important; position:relative!important; z-index:3!important; flex-direction:column!important; align-items:center!important; gap:.35mm!important; }
+  .id-logo-box { display:block!important; width:7.5mm!important; height:7.5mm!important; min-width:7.5mm!important; min-height:7.5mm!important; border:.7mm solid #f5a900!important; border-radius:50%!important; background:#fff!important; overflow:hidden!important; }
+  .id-logo-box img { width:100%!important; height:100%!important; object-fit:cover!important; }
+  .id-name-ar { display:block!important; font-family:'Amiri','Aref Ruqaa',serif!important; font-size:9.5px!important; line-height:1.15!important; color:#fff2a6!important; white-space:nowrap!important; direction:rtl!important; }
+  .id-name-bn { display:block!important; margin:0!important; font-family:'Tiro Bangla','Hind Siliguri',serif!important; font-size:9.5px!important; line-height:1.05!important; color:#fff!important; white-space:nowrap!important; }
+  .id-name-en { display:block!important; font-family:'Poppins',sans-serif!important; font-size:5.8px!important; line-height:1.05!important; color:#fff39a!important; white-space:nowrap!important; }
+  .id-card-title-row { display:none!important; }
+  .id-wave-cut { display:block!important; position:absolute!important; z-index:2!important; left:-12%!important; right:-12%!important; bottom:-4.5mm!important; height:10mm!important; background:#dceffc!important; border-radius:50% 50% 0 0 / 32% 32% 0 0!important; }
+  .id-avatar-wrap { position:absolute!important; z-index:5!important; left:50%!important; top:42.3%!important; transform:translate(-50%,-50%)!important; width:21mm!important; height:21mm!important; min-width:21mm!important; min-height:21mm!important; margin:0!important; padding:0!important; display:block!important; }
+  .id-avatar-arc { display:none!important; }
+  .id-photo { position:absolute!important; inset:0!important; display:block!important; width:20mm!important; height:20mm!important; min-width:20mm!important; min-height:20mm!important; max-width:20mm!important; max-height:20mm!important; border:1mm solid #168bd4!important; border-radius:50%!important; object-fit:cover!important; object-position:center center!important; background:#fff!important; }
+  .id-body { position:absolute!important; z-index:4!important; left:5mm!important; right:5mm!important; top:51mm!important; bottom:15mm!important; width:auto!important; height:auto!important; min-height:0!important; margin:0!important; padding:0!important; display:flex!important; flex-direction:column!important; overflow:hidden!important; text-align:center!important; background:transparent!important; }
+  .id-student-name { margin:0 0 1.2mm!important; padding:0!important; font-size:11.5px!important; line-height:1.25!important; font-weight:800!important; color:#075c70!important; text-align:center!important; }
+  .id-details { margin:0!important; padding:0!important; text-align:left!important; font-size:8px!important; line-height:1.38!important; font-weight:600!important; color:#123747!important; }
+  .id-info-row { display:flex!important; margin:0 0 .35mm!important; }
+  .id-info-label { width:29%!important; flex:0 0 29%!important; }
+  .id-info-colon { width:5%!important; flex:0 0 5%!important; }
+  .id-info-val { flex:1 1 auto!important; min-width:0!important; white-space:nowrap!important; overflow:hidden!important; text-overflow:ellipsis!important; }
+  .id-sig-footer { position:absolute!important; z-index:6!important; left:58.5%!important; right:auto!important; top:86.2%!important; bottom:auto!important; width:20%!important; height:3.2mm!important; min-height:0!important; margin:0!important; padding:0!important; display:flex!important; flex-direction:row!important; align-items:center!important; justify-content:center!important; background:transparent!important; }
+  .id-muhtamim-sig-img { display:block!important; width:100%!important; max-width:100%!important; height:3.2mm!important; max-height:3.2mm!important; object-fit:contain!important; object-position:center bottom!important; }
+  .id-muhtamim-sig-line { display:none!important; }
+  .id-bottom-area { display:none!important; }
 </style>
 
 </body>
