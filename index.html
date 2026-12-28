@@ -3153,7 +3153,7 @@
 
             </div>
 
-            <div class="form-group"><label>ফরম নং (স্বয়ংক্রিয়)</label><input type="text" id="formNo" placeholder="সংরক্ষণের সময় তৈরি হবে" readonly><small>শ্রেণি ও বর্তমান শিক্ষাবর্ষ অনুযায়ী সংরক্ষণের সময় স্বয়ংক্রিয়ভাবে নির্ধারিত হবে।</small></div>
+            <div class="form-group"><label>ফরম নং (স্বয়ংক্রিয়)</label><input type="text" id="formNo" placeholder="ফরম নং তৈরি হচ্ছে..." readonly><small>ফরম খোলার সময় স্বয়ংক্রিয় নম্বর সংরক্ষিত থাকবে; ফিরিয়ে গেলে বা বাতিল করলে নম্বরটি আবার ব্যবহারযোগ্য হবে।</small></div>
 
             <div class="form-group">
 
@@ -3209,7 +3209,7 @@
 
             <div class="form-group"><label>কোন শ্রেণীতে পড়েছে</label><select id="previousClass" class="class-select-optional"></select></div>
 
-            <div class="form-group"><label>কোন শ্রেণিতে পড়তে ইচ্ছুক *</label><select id="admissionClass" class="class-select" required></select></div>
+            <div class="form-group"><label>কোন শ্রেণিতে পড়তে ইচ্ছুক *</label><select id="admissionClass" class="class-select" required onchange="reserveAdmissionFormNumber()"></select></div>
 
             <div class="form-group"><label>পূর্ববর্তী প্রতিষ্ঠানের নাম (নতুনের ক্ষেত্রে)</label><input type="text" id="previousMadrasa"></div>
 
@@ -4583,6 +4583,8 @@
 
   let allStudents = [], allFees = [], allRoutines = [], allResults = [], allNotices = [], allQuestions = [], allStaff = [], allUsersList = [], appNotifications = [];
   let allClassSubjects = [];
+  let activeAdmissionFormReservation = null;
+  let admissionReservationSessionId = '';
 
   let currentAuthUserId = null, appInitialized = false, signingUpInProgress = false, notifChannel = null;
 
@@ -4835,6 +4837,104 @@
     let serial = '00001';
     if (serialMatch) serial = toAsciiDigits(serialMatch[1]).padStart(5, '0');
     return `${year}-শিক্ষাবর্ষ-${serial}`;
+  }
+
+  function getAdmissionReservationSessionId() {
+    if (admissionReservationSessionId) return admissionReservationSessionId;
+    try {
+      const saved = sessionStorage.getItem('admission_form_reservation_session');
+      if (saved) {
+        admissionReservationSessionId = saved;
+        return saved;
+      }
+    } catch (_) {}
+    admissionReservationSessionId = (globalThis.crypto?.randomUUID?.() || `admission-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+    try { sessionStorage.setItem('admission_form_reservation_session', admissionReservationSessionId); } catch (_) {}
+    return admissionReservationSessionId;
+  }
+
+  async function reserveAdmissionFormNumber() {
+    if (!sb) return '';
+    const academicYear = String(institutionData.academic_year || '').trim();
+    if (!academicYear) {
+      const formInput = document.getElementById('formNo');
+      if (formInput) formInput.value = '';
+      return '';
+    }
+
+    const sessionId = getAdmissionReservationSessionId();
+    if (activeAdmissionFormReservation?.academic_year === academicYear) {
+      const formInput = document.getElementById('formNo');
+      if (formInput) formInput.value = activeAdmissionFormReservation.form_no;
+      return activeAdmissionFormReservation.form_no;
+    }
+
+    if (activeAdmissionFormReservation) await releaseAdmissionFormReservation();
+
+    try {
+      const { data, error } = await sb.rpc('reserve_admission_form_no', {
+        p_academic_year: String(academicYear),
+        p_session_id: sessionId
+      });
+      if (!error && data) {
+        const formNo = normalizeAdmissionFormNo(data, academicYear);
+        activeAdmissionFormReservation = { academic_year: academicYear, form_no: formNo };
+        const formInput = document.getElementById('formNo');
+        if (formInput) formInput.value = formNo;
+        return formNo;
+      }
+      if (error) console.warn('Admission form reservation RPC unavailable, using safe local fallback:', error.message);
+    } catch (error) {
+      console.warn('Admission form reservation RPC failed:', error);
+    }
+
+    const yearDigits = String(academicYear).replace(/[^\d]/g, '') || String(new Date().getFullYear());
+    let fallbackSerial = 1;
+    const usedSerials = new Set();
+    (allStudents || []).forEach(student => {
+      const match = String(student.form_no || '').match(/(\d{5,})\s*$/);
+      if (match) usedSerials.add(Number(match[1]));
+    });
+    try {
+      const savedReservations = JSON.parse(sessionStorage.getItem('admission_form_fallback_reservations') || '{}');
+      Object.values(savedReservations).forEach(item => {
+        if (item?.academic_year === academicYear && item?.form_no) {
+          const match = String(item.form_no).match(/(\d{5,})\s*$/);
+          if (match) usedSerials.add(Number(match[1]));
+        }
+      });
+    } catch (_) {}
+    while (usedSerials.has(fallbackSerial)) fallbackSerial++;
+    const formNo = `${yearDigits}-শিক্ষাবর্ষ-${String(fallbackSerial).padStart(5, '0')}`;
+    activeAdmissionFormReservation = { academic_year: academicYear, form_no: formNo };
+    const formInput = document.getElementById('formNo');
+    if (formInput) formInput.value = formNo;
+
+    try {
+      const reservations = JSON.parse(sessionStorage.getItem('admission_form_fallback_reservations') || '{}');
+      reservations[sessionId] = activeAdmissionFormReservation;
+      sessionStorage.setItem('admission_form_fallback_reservations', JSON.stringify(reservations));
+    } catch (_) {}
+    return formNo;
+  }
+
+  async function releaseAdmissionFormReservation() {
+    if (!activeAdmissionFormReservation) return;
+    const reservation = activeAdmissionFormReservation;
+    activeAdmissionFormReservation = null;
+    if (sb) {
+      try {
+        await sb.rpc('release_admission_form_no', {
+          p_academic_year: reservation.academic_year,
+          p_session_id: getAdmissionReservationSessionId()
+        });
+      } catch (_) {}
+    }
+    try {
+      const reservations = JSON.parse(sessionStorage.getItem('admission_form_fallback_reservations') || '{}');
+      delete reservations[getAdmissionReservationSessionId()];
+      sessionStorage.setItem('admission_form_fallback_reservations', JSON.stringify(reservations));
+    } catch (_) {}
   }
 
   function formatKB(bytes) { return `${toBnNum((bytes / 1024).toFixed(1))} KB`; }
@@ -5542,6 +5642,7 @@
     try {
       await loadSettings();
       initClassDropdowns();
+      await reserveAdmissionFormNumber();
       document.getElementById('admissionTab').scrollIntoView({behavior:'smooth', block:'start'});
     } catch (error) {
       console.warn('Public admission initialization:', error);
@@ -5549,6 +5650,7 @@
   }
 
   function closePublicAdmission() {
+    releaseAdmissionFormReservation();
     publicAdmissionMode = false;
     document.body.classList.remove('public-admission');
     document.getElementById('publicAdmissionBackBtn').style.display = 'none';
@@ -6862,6 +6964,12 @@
 
     applyRolePermissions(currentUserRole);
 
+    if (tabId === 'admissionTab') {
+      reserveAdmissionFormNumber();
+    } else if (activeAdmissionFormReservation) {
+      releaseAdmissionFormReservation();
+    }
+
     if (tabId === 'usersTab' && currentUserRole === 'admin') loadUsersList();
 
     if (tabId === 'myApplicationsTab') renderMyApplicationsTable();
@@ -7405,13 +7513,9 @@
       if (!academicYear) throw new Error('অ্যাডমিন সেটিংস থেকে বর্তমান শিক্ষাবর্ষ নির্ধারণ করা হয়নি। আগে শিক্ষাবর্ষ সংরক্ষণ করুন।');
       if (!admClass) throw new Error('ভর্তির শ্রেণি নির্বাচন করুন।');
 
-      const { data: generatedFormNo, error: formNoError } = await sb.rpc('generate_admission_form_no', {
-        p_academic_year: academicYear,
-        p_admission_class: admClass
-      });
-      if (formNoError) throw new Error('স্বয়ংক্রিয় ফরম নম্বর তৈরি করা যায়নি: ' + formNoError.message);
-      if (typeof generatedFormNo !== 'string' || !generatedFormNo) throw new Error('Supabase থেকে বৈধ ফরম নম্বর পাওয়া যায়নি।');
-      const normalizedFormNo = normalizeAdmissionFormNo(generatedFormNo, academicYear);
+      let normalizedFormNo = String(document.getElementById('formNo')?.value || '').trim();
+      if (!normalizedFormNo) normalizedFormNo = await reserveAdmissionFormNumber();
+      if (!normalizedFormNo) throw new Error('স্বয়ংক্রিয় ফরম নম্বর তৈরি করা যায়নি। আবার চেষ্টা করুন।');
       document.getElementById('formNo').value = normalizedFormNo;
 
       const payload = {
@@ -7454,6 +7558,7 @@
 
       const { error } = await sb.from('students').insert([payload]);
       if (error) throw error;
+      await releaseAdmissionFormReservation();
 
       if (!isAdmin && !publicAdmissionMode) {
         try {
@@ -11215,6 +11320,10 @@ th{background:#edf3ef!important;font-weight:700}tr{break-inside:avoid;page-break
     setTimeout(() => { if (activePrintCleanup === cleanup) cleanup(); }, 600000);
 
   }
+
+  window.addEventListener('pagehide', () => {
+    releaseAdmissionFormReservation();
+  });
 
   (async function init() {
 
