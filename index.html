@@ -4827,6 +4827,16 @@
 
   }
 
+  function normalizeAdmissionFormNo(rawValue, academicYear = '') {
+    const toAsciiDigits = value => String(value || '').replace(/[০-৯]/g, d => String('০১২৩৪৫৬৭৮৯'.indexOf(d))).replace(/[^0-9]/g, '');
+    const raw = String(rawValue || '');
+    const year = toAsciiDigits(academicYear) || toAsciiDigits(raw).match(/^\d{4}/)?.[0] || String(new Date().getFullYear());
+    const serialMatch = raw.match(/(\d{1,})\s*$/) || raw.match(/([০-৯]{1,})\s*$/);
+    let serial = '00001';
+    if (serialMatch) serial = toAsciiDigits(serialMatch[1]).padStart(5, '0');
+    return `${year}-শিক্ষাবর্ষ-${serial}`;
+  }
+
   function formatKB(bytes) { return `${toBnNum((bytes / 1024).toFixed(1))} KB`; }
 
   function formatStatusBadge(status) {
@@ -7401,10 +7411,11 @@
       });
       if (formNoError) throw new Error('স্বয়ংক্রিয় ফরম নম্বর তৈরি করা যায়নি: ' + formNoError.message);
       if (typeof generatedFormNo !== 'string' || !generatedFormNo) throw new Error('Supabase থেকে বৈধ ফরম নম্বর পাওয়া যায়নি।');
-      document.getElementById('formNo').value = generatedFormNo;
+      const normalizedFormNo = normalizeAdmissionFormNo(generatedFormNo, academicYear);
+      document.getElementById('formNo').value = normalizedFormNo;
 
       const payload = {
-        form_no: generatedFormNo,
+        form_no: normalizedFormNo,
         academic_year: academicYear,
         student_category: document.getElementById('studentCategory').value,
         admission_fee: document.getElementById('admissionFee').value,
@@ -7488,7 +7499,10 @@
 
     if (error) { console.error('loadStudents error:', error); return; }
 
-    allStudents = data || [];
+    allStudents = (data || []).map(student => ({
+      ...student,
+      form_no: normalizeAdmissionFormNo(student.form_no, student.academic_year || institutionData.academic_year)
+    }));
 
     const approved = allStudents.filter(s => s.application_status === 'approved' || !s.application_status);
 
