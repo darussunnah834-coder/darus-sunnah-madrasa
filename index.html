@@ -3557,7 +3557,7 @@
 
           <table>
 
-            <thead><tr><th>শিক্ষার্থী</th><th>শ্রেণি</th><th>পরীক্ষা</th><th>মোট নম্বর</th><th>গ্রেড</th><th class="no-print">অ্যাকশন</th></tr></thead>
+            <thead><tr id="resultTableHeadRow"><th>শিক্ষার্থী</th><th>শ্রেণি</th><th>পরীক্ষা</th><th>মোট নম্বর</th><th>গ্রেড</th><th class="no-print">অ্যাকশন</th></tr></thead>
 
             <tbody id="resultTableBody"></tbody>
 
@@ -8758,22 +8758,44 @@
       : 'প্রকাশিত পরীক্ষার রেজাল্ট তালিকা';
   }
 
+  function getFilteredResultSubjects() {
+    const subjectOrder = [];
+    getFilteredResults().forEach(r => {
+      Object.keys(r.subject_marks || {}).forEach(subject => {
+        if (!subjectOrder.includes(subject)) subjectOrder.push(subject);
+      });
+    });
+    return subjectOrder;
+  }
+
   function renderResultTable() {
     const tbody = document.getElementById('resultTableBody');
     if (!tbody) return;
 
     const filteredResults = getFilteredResults();
+    const subjectNames = getFilteredResultSubjects();
+    const headRow = document.getElementById('resultTableHeadRow');
+    if (headRow) {
+      headRow.innerHTML = `<th>শিক্ষার্থী</th><th>শ্রেণি</th><th>পরীক্ষা</th>`
+        + subjectNames.map(subject => `<th>${escapeHTML(subject)} (${toBnNum(100)})</th>`).join('')
+        + `<th>মোট নম্বর</th><th>গ্রেড</th><th class="no-print">অ্যাকশন</th>`;
+    }
     const canDeleteResult = currentUserRole === 'admin' || hasPermission('results', 'delete');
     const canEditResult = currentUserRole === 'admin';
 
     tbody.innerHTML = filteredResults.length ? filteredResults.map(r => {
       const s = allStudents.find(x => Number(x.id) === Number(r.student_id)) || {};
+      const marks = r.subject_marks || {};
+      const subjectCells = subjectNames.map(subject => {
+        const mark = Object.prototype.hasOwnProperty.call(marks, subject) ? marks[subject] : '-';
+        return `<td>${escapeHTML(mark)}</td>`;
+      }).join('');
       const marksheetButton = (currentUserRole === 'admin' || hasPermission('results', 'view'))
         ? `<button type="button" class="btn btn-sm" onclick="viewMarksheet(${safeNumericId(r.id)})">মার্কশিট</button>`
         : '';
 
-      return `<tr><td>${escapeHTML(s.student_name || ('ID: ' + r.student_id))}</td><td>${escapeHTML(s.admission_class || '-')}</td><td>${escapeHTML(r.exam_name)}</td><td>${escapeHTML(r.total_marks)} / ${Object.keys(r.subject_marks || {}).length ? Object.keys(r.subject_marks).length * 100 : 500}</td><td><strong>${escapeHTML(getResultGrade(r))}</strong></td><td class="no-print">${marksheetButton}${canEditResult ? `<button type="button" class="btn btn-sm btn-outline" onclick="editResult(${safeNumericId(r.id)})">এডিট</button>` : ''}${canDeleteResult ? `<button type="button" class="btn btn-sm btn-danger" onclick="deleteRecord('results', ${safeNumericId(r.id)}, loadResults)">ডিলিট</button>` : ''}</td></tr>`;
-    }).join('') : '<tr><td colspan="6" style="text-align:center; color:#6b7280;">নির্বাচিত শ্রেণিতে কোনো রেজাল্ট পাওয়া যায়নি</td></tr>';
+      return `<tr><td>${escapeHTML(s.student_name || ('ID: ' + r.student_id))}</td><td>${escapeHTML(s.admission_class || '-')}</td><td>${escapeHTML(r.exam_name)}</td>${subjectCells}<td>${escapeHTML(r.total_marks)} / ${Object.keys(marks).length ? Object.keys(marks).length * 100 : 500}</td><td><strong>${escapeHTML(getResultGrade(r))}</strong></td><td class="no-print">${marksheetButton}${canEditResult ? `<button type="button" class="btn btn-sm btn-outline" onclick="editResult(${safeNumericId(r.id)})">এডিট</button>` : ''}${canDeleteResult ? `<button type="button" class="btn btn-sm btn-danger" onclick="deleteRecord('results', ${safeNumericId(r.id)}, loadResults)">ডিলিট</button>` : ''}</td></tr>`;
+    }).join('') : `<tr><td colspan="${6 + subjectNames.length}" style="text-align:center; color:#6b7280;">নির্বাচিত শ্রেণিতে কোনো রেজাল্ট পাওয়া যায়নি</td></tr>`;
   }
 
   function searchResultsByClass() {
@@ -8806,13 +8828,24 @@
   function downloadResultsCSV() {
     if (!(currentUserRole === 'admin' || hasPermission('results', 'download'))) { alert('রেজাল্ট ডাউনলোড করার অনুমতি নেই।'); return; }
     const filteredResults = getFilteredResults();
+    const subjectNames = getFilteredResultSubjects();
     const rows = filteredResults.map(r => {
       const s = allStudents.find(x => Number(x.id) === Number(r.student_id)) || {};
-      return [s.student_name || ('ID: ' + r.student_id), s.admission_class || '', r.exam_name, r.total_marks, getResultGrade(r)];
+      const marks = r.subject_marks || {};
+      const subjectMarks = subjectNames.map(subject => Object.prototype.hasOwnProperty.call(marks, subject) ? marks[subject] : '');
+      return [
+        s.student_name || ('ID: ' + r.student_id),
+        s.admission_class || '',
+        r.exam_name,
+        ...subjectMarks,
+        r.total_marks,
+        getResultGrade(r)
+      ];
     });
     const selectedClass = document.getElementById('resultListClassFilter')?.value || '';
     const filename = selectedClass ? `results_${selectedClass.replace(/\s+/g, '_')}.csv` : 'results_list.csv';
-    downloadCSV(filename, ['শিক্ষার্থী', 'শ্রেণি', 'পরীক্ষা', 'মোট নম্বর', 'গ্রেড'], rows);
+    const headers = ['শিক্ষার্থী', 'শ্রেণি', 'পরীক্ষা', ...subjectNames.map(subject => `${subject} (প্রাপ্ত নম্বর)`), 'মোট নম্বর', 'গ্রেড'];
+    downloadCSV(filename, headers, rows);
   }
 
   function viewMarksheet(resId) {
