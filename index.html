@@ -8768,6 +8768,13 @@
     return subjectOrder;
   }
 
+  function getFilteredResultRank(targetResult) {
+    const ranked = getFilteredResults()
+      .slice()
+      .sort((a, b) => Number(b.total_marks || 0) - Number(a.total_marks || 0));
+    return ranked.findIndex(r => Number(r.id) === Number(targetResult.id)) + 1;
+  }
+
   function renderResultTable() {
     const tbody = document.getElementById('resultTableBody');
     if (!tbody) return;
@@ -8776,7 +8783,7 @@
     const subjectNames = getFilteredResultSubjects();
     const headRow = document.getElementById('resultTableHeadRow');
     if (headRow) {
-      headRow.innerHTML = `<th>শিক্ষার্থী</th><th>শ্রেণি</th><th>পরীক্ষা</th>`
+      headRow.innerHTML = `<th>ক্রম নং</th><th>শিক্ষার্থীর নাম</th><th>পিতার নাম</th><th>শ্রেণি</th><th>পরীক্ষা</th>`
         + subjectNames.map(subject => `<th>${escapeHTML(subject)} (${toBnNum(100)})</th>`).join('')
         + `<th>মোট নম্বর</th><th>গ্রেড</th><th class="no-print">অ্যাকশন</th>`;
     }
@@ -8794,8 +8801,8 @@
         ? `<button type="button" class="btn btn-sm" onclick="viewMarksheet(${safeNumericId(r.id)})">মার্কশিট</button>`
         : '';
 
-      return `<tr><td>${escapeHTML(s.student_name || ('ID: ' + r.student_id))}</td><td>${escapeHTML(s.admission_class || '-')}</td><td>${escapeHTML(r.exam_name)}</td>${subjectCells}<td>${escapeHTML(r.total_marks)} / ${Object.keys(marks).length ? Object.keys(marks).length * 100 : 500}</td><td><strong>${escapeHTML(getResultGrade(r))}</strong></td><td class="no-print">${marksheetButton}${canEditResult ? `<button type="button" class="btn btn-sm btn-outline" onclick="editResult(${safeNumericId(r.id)})">এডিট</button>` : ''}${canDeleteResult ? `<button type="button" class="btn btn-sm btn-danger" onclick="deleteRecord('results', ${safeNumericId(r.id)}, loadResults)">ডিলিট</button>` : ''}</td></tr>`;
-    }).join('') : `<tr><td colspan="${6 + subjectNames.length}" style="text-align:center; color:#6b7280;">নির্বাচিত শ্রেণিতে কোনো রেজাল্ট পাওয়া যায়নি</td></tr>`;
+      return `<tr><td>${toBnNum(getFilteredResultRank(r))}</td><td>${escapeHTML(s.student_name || ('ID: ' + r.student_id))}</td><td>${escapeHTML(s.father_name || '-')}</td><td>${escapeHTML(s.admission_class || '-')}</td><td>${escapeHTML(r.exam_name)}</td>${subjectCells}<td>${escapeHTML(r.total_marks)} / ${Object.keys(marks).length ? Object.keys(marks).length * 100 : 500}</td><td><strong>${escapeHTML(getResultGrade(r))}</strong></td><td class="no-print">${marksheetButton}${canEditResult ? `<button type="button" class="btn btn-sm btn-outline" onclick="editResult(${safeNumericId(r.id)})">এডিট</button>` : ''}${canDeleteResult ? `<button type="button" class="btn btn-sm btn-danger" onclick="deleteRecord('results', ${safeNumericId(r.id)}, loadResults)">ডিলিট</button>` : ''}</td></tr>`;
+    }).join('') : `<tr><td colspan="${8 + subjectNames.length}" style="text-align:center; color:#6b7280;">নির্বাচিত শ্রেণিতে কোনো রেজাল্ট পাওয়া যায়নি</td></tr>`;
   }
 
   function searchResultsByClass() {
@@ -8809,20 +8816,172 @@
     }
   }
 
-  function printResultsList() {
-    if (!(currentUserRole === 'admin' || hasPermission('results', 'print'))) { alert('রেজাল্ট তালিকা প্রিন্ট করার অনুমতি নেই।'); return; }
+  function buildClassResultSheetHTML() {
+    const filteredResults = getFilteredResults();
+    const subjectNames = getFilteredResultSubjects();
+    const selectedClass = document.getElementById('resultListClassFilter')?.value || 'সকল শ্রেণি';
+    const examNames = [...new Set(filteredResults.map(r => String(r.exam_name || '').trim()).filter(Boolean))];
+    const examTitle = examNames.length === 1 ? examNames[0] : 'শ্রেণিভিত্তিক ফলাফল';
+    const logoSrc = getSafePhotoSrc(institutionData.logo_url);
+    const sigSrc = getSafePhotoSrc(institutionData.signature_url);
+
+    const rankedResults = filteredResults.slice().sort((a, b) =>
+      Number(b.total_marks || 0) - Number(a.total_marks || 0)
+    );
+
+    const headCells = [
+      '<th>ক্রম নং</th>',
+      '<th>ছাত্র/ছাত্রীর নাম</th>',
+      '<th>পিতা/অভিভাবকের নাম</th>',
+      ...subjectNames.map(subject => `<th>${escapeHTML(subject)}<br><small>পূর্ণমান: ১০০</small></th>`),
+      '<th>সর্বমোট<br><small>পূর্ণমান: ' + toBnNum(subjectNames.length * 100) + '</small></th>',
+      '<th>গড়<br>নাম্বার</th>',
+      '<th>লাভাঙ্ক</th>',
+      '<th>শ্রেণি<br>অবস্থান</th>',
+      '<th>গ্রেড</th>'
+    ].join('');
+
+    const bodyRows = rankedResults.map((r, index) => {
+      const s = allStudents.find(x => Number(x.id) === Number(r.student_id)) || {};
+      const marks = r.subject_marks || {};
+      const subjectCells = subjectNames.map(subject => {
+        const mark = Object.prototype.hasOwnProperty.call(marks, subject) ? marks[subject] : '-';
+        return `<td>${escapeHTML(mark)}</td>`;
+      }).join('');
+      const total = Number(r.total_marks || 0);
+      const average = subjectNames.length ? (total / subjectNames.length).toFixed(2) : '0';
+      const grade = getResultGrade(r);
+      return `<tr>
+        <td>${toBnNum(index + 1)}</td>
+        <td class="student-name">${escapeHTML(s.student_name || ('ID: ' + r.student_id))}</td>
+        <td>${escapeHTML(s.father_name || '-')}</td>
+        ${subjectCells}
+        <td>${toBnNum(total)}</td>
+        <td>${escapeHTML(average.replace('.', '।'))}</td>
+        <td>-</td>
+        <td>${toBnNum(index + 1)}</td>
+        <td>${escapeHTML(grade)}</td>
+      </tr>`;
+    }).join('');
+
+    return `
+      <section class="class-result-sheet">
+        <header class="class-result-header">
+          ${logoSrc ? `<img class="class-result-logo" src="${logoSrc}" crossorigin="anonymous" referrerpolicy="no-referrer" alt="Logo">` : ''}
+          <div class="class-result-title">
+            ${institutionData.madrasa_name_ar ? `<div class="class-result-ar" dir="rtl">${escapeHTML(institutionData.madrasa_name_ar)}</div>` : ''}
+            <h1>${escapeHTML(institutionData.madrasa_name || 'দারুস সুন্নাহ মাদানিয়া মাদ্রাসা জামালগঞ্জ')}</h1>
+            ${institutionData.madrasa_name_en ? `<div class="class-result-en">${escapeHTML(institutionData.madrasa_name_en)}</div>` : ''}
+            <h2>${escapeHTML(examTitle)}</h2>
+            <h3>${escapeHTML(selectedClass)} শ্রেণি</h3>
+          </div>
+        </header>
+        <table class="class-result-table">
+          <thead><tr>${headCells}</tr></thead>
+          <tbody>${bodyRows || `<tr><td colspan="${9 + subjectNames.length}" class="empty-result">কোনো রেজাল্ট পাওয়া যায়নি</td></tr>`}</tbody>
+        </table>
+        <footer class="class-result-signatures">
+          <div>
+            ${sigSrc ? `<img src="${sigSrc}" crossorigin="anonymous" referrerpolicy="no-referrer" alt="স্বাক্ষর">` : ''}
+            <span>মুহতামিম/পরিচালক</span>
+          </div>
+          <div><span>শিক্ষক/শ্রেণি শিক্ষক</span></div>
+        </footer>
+      </section>`;
+  }
+
+  function printClassResultSheet() {
+    if (!(currentUserRole === 'admin' || hasPermission('results', 'print'))) {
+      alert('রেজাল্ট তালিকা প্রিন্ট করার অনুমতি নেই।');
+      return;
+    }
     renderResultTable();
-    const heading = document.querySelector('#resultListPrintArea .list-print-header p strong');
-    if (heading) heading.textContent = getResultListTitle();
-    printListSection('resultListPrintArea', getResultListTitle());
+    const sheetHTML = buildClassResultSheetHTML();
+    const printWindow = window.open('', '_blank', 'width=1000,height=800');
+    if (!printWindow) {
+      alert('প্রিন্ট উইন্ডো খোলা যায়নি।');
+      return;
+    }
+    const doc = `<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <title>${escapeHTML(getResultListTitle())}</title>
+      <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&family=Poppins:wght@600;700&family=Tiro+Bangla:wght@700&display=swap" rel="stylesheet">
+      <style>${getClassResultSheetStyles()}</style></head>
+      <body>${sheetHTML}</body></html>`;
+    printWindow.document.open();
+    printWindow.document.write(doc);
+    printWindow.document.close();
+    const startPrint = async () => {
+      if (printWindow.document.fonts?.ready) await printWindow.document.fonts.ready;
+      await new Promise(resolve => setTimeout(resolve, 300));
+      printWindow.focus();
+      printWindow.print();
+      printWindow.addEventListener('afterprint', () => printWindow.close(), { once: true });
+    };
+    if (printWindow.document.readyState === 'complete') startPrint();
+    else printWindow.onload = startPrint;
+  }
+
+  function getClassResultSheetStyles() {
+    return `
+      @page { size:A4 portrait; margin:8mm; }
+      * { box-sizing:border-box; }
+      body { margin:0; background:#fff; color:#111; font-family:'Noto Sans Bengali','Hind Siliguri',sans-serif; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+      .class-result-sheet { width:194mm; min-height:281mm; margin:0 auto; padding:5mm 4mm 3mm; position:relative; }
+      .class-result-header { min-height:31mm; position:relative; display:flex; align-items:center; justify-content:center; text-align:center; border-bottom:.3mm solid transparent; }
+      .class-result-logo { position:absolute; left:0; top:2mm; width:18mm; height:18mm; object-fit:contain; }
+      .class-result-title { width:100%; }
+      .class-result-ar { font-family:'Amiri','Tiro Bangla',serif; font-size:14pt; line-height:1.1; }
+      .class-result-title h1 { margin:1mm 0 0; font-size:16pt; line-height:1.15; }
+      .class-result-en { font-family:'Poppins',sans-serif; font-size:8pt; margin-top:.5mm; }
+      .class-result-title h2 { margin:2mm 0 0; font-size:12pt; line-height:1.1; }
+      .class-result-title h3 { margin:.8mm 0 0; font-size:10pt; }
+      .class-result-table { width:100%; border-collapse:collapse; table-layout:fixed; margin-top:4mm; font-size:7.5pt; }
+      .class-result-table th, .class-result-table td { border:.25mm solid #111; padding:1.2mm .8mm; text-align:center; vertical-align:middle; word-break:break-word; }
+      .class-result-table th { font-weight:700; background:#fff; line-height:1.25; }
+      .class-result-table th:nth-child(1), .class-result-table td:nth-child(1) { width:8mm; }
+      .class-result-table th:nth-child(2), .class-result-table td:nth-child(2) { width:28mm; text-align:left; }
+      .class-result-table th:nth-child(3), .class-result-table td:nth-child(3) { width:24mm; text-align:left; }
+      .class-result-table td.student-name { font-weight:700; }
+      .class-result-table td.empty-result { text-align:center; height:30mm; }
+      .class-result-signatures { position:absolute; left:4mm; right:4mm; bottom:8mm; display:flex; justify-content:space-between; align-items:flex-end; }
+      .class-result-signatures div { width:46mm; min-height:16mm; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; text-align:center; }
+      .class-result-signatures div:first-child img { height:12mm; max-width:42mm; object-fit:contain; }
+      .class-result-signatures span { display:block; width:100%; border-top:.35mm solid #111; padding-top:1.2mm; font-size:9pt; }
+      @media print { .class-result-sheet { width:194mm; min-height:281mm; } }
+    `;
+  }
+
+  async function downloadClassResultSheetPDF() {
+    if (!(currentUserRole === 'admin' || hasPermission('results', 'print'))) {
+      alert('রেজাল্ট তালিকা PDF করার অনুমতি নেই।');
+      return;
+    }
+    renderResultTable();
+    const sheet = document.createElement('div');
+    sheet.id = 'classResultExportSheet';
+    sheet.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px;background:#fff;';
+    sheet.innerHTML = buildClassResultSheetHTML();
+    document.body.appendChild(sheet);
+    const style = document.createElement('style');
+    style.textContent = getClassResultSheetStyles() + `
+      .class-result-sheet { width:794px!important; min-height:1123px!important; padding:20px 16px!important; }
+      .class-result-header { min-height:120px!important; }
+      .class-result-table { font-size:10px!important; }
+      .class-result-signatures { left:16px!important; right:16px!important; bottom:32px!important; }
+    `;
+    sheet.appendChild(style);
+    await document.fonts?.ready;
+    await createAndDownloadPDF(sheet, getResultListTitle(), false);
+    sheet.remove();
+  }
+
+  function printResultsList() {
+    printClassResultSheet();
   }
 
   function downloadResultsListPDF() {
-    if (!(currentUserRole === 'admin' || hasPermission('results', 'print'))) { alert('রেজাল্ট তালিকা PDF করার অনুমতি নেই।'); return; }
-    renderResultTable();
-    const heading = document.querySelector('#resultListPrintArea .list-print-header p strong');
-    if (heading) heading.textContent = getResultListTitle();
-    downloadListPDF('resultListPrintArea', getResultListTitle());
+    downloadClassResultSheetPDF();
   }
 
   function downloadResultsCSV() {
@@ -8833,8 +8992,11 @@
       const s = allStudents.find(x => Number(x.id) === Number(r.student_id)) || {};
       const marks = r.subject_marks || {};
       const subjectMarks = subjectNames.map(subject => Object.prototype.hasOwnProperty.call(marks, subject) ? marks[subject] : '');
+      const rank = getFilteredResultRank(r);
       return [
+        rank,
         s.student_name || ('ID: ' + r.student_id),
+        s.father_name || '',
         s.admission_class || '',
         r.exam_name,
         ...subjectMarks,
@@ -8844,7 +9006,7 @@
     });
     const selectedClass = document.getElementById('resultListClassFilter')?.value || '';
     const filename = selectedClass ? `results_${selectedClass.replace(/\s+/g, '_')}.csv` : 'results_list.csv';
-    const headers = ['শিক্ষার্থী', 'শ্রেণি', 'পরীক্ষা', ...subjectNames.map(subject => `${subject} (প্রাপ্ত নম্বর)`), 'মোট নম্বর', 'গ্রেড'];
+    const headers = ['ক্রম নং', 'শিক্ষার্থীর নাম', 'পিতার নাম', 'শ্রেণি', 'পরীক্ষা', ...subjectNames.map(subject => `${subject} (প্রাপ্ত নম্বর)`), 'মোট নম্বর', 'গ্রেড'];
     downloadCSV(filename, headers, rows);
   }
 
