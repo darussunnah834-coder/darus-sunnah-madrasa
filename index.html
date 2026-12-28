@@ -8836,7 +8836,6 @@
       ...subjectNames.map(subject => `<th>${escapeHTML(subject)}<br><small>পূর্ণমান: ১০০</small></th>`),
       '<th>সর্বমোট<br><small>পূর্ণমান: ' + toBnNum(subjectNames.length * 100) + '</small></th>',
       '<th>গড়<br>নাম্বার</th>',
-      '<th>লাভাঙ্ক</th>',
       '<th>শ্রেণি<br>অবস্থান</th>',
       '<th>গ্রেড</th>'
     ].join('');
@@ -8858,7 +8857,6 @@
         ${subjectCells}
         <td>${toBnNum(total)}</td>
         <td>${escapeHTML(average.replace('.', '।'))}</td>
-        <td>-</td>
         <td>${toBnNum(index + 1)}</td>
         <td>${escapeHTML(grade)}</td>
       </tr>`;
@@ -8878,7 +8876,7 @@
         </header>
         <table class="class-result-table">
           <thead><tr>${headCells}</tr></thead>
-          <tbody>${bodyRows || `<tr><td colspan="${9 + subjectNames.length}" class="empty-result">কোনো রেজাল্ট পাওয়া যায়নি</td></tr>`}</tbody>
+          <tbody>${bodyRows || `<tr><td colspan="${8 + subjectNames.length}" class="empty-result">কোনো রেজাল্ট পাওয়া যায়নি</td></tr>`}</tbody>
         </table>
         <footer class="class-result-signatures">
           <div>
@@ -8929,7 +8927,7 @@
       body { margin:0; background:#fff; color:#111; font-family:'Noto Sans Bengali','Hind Siliguri',sans-serif; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
       .class-result-sheet { width:194mm; min-height:281mm; margin:0 auto; padding:5mm 4mm 3mm; position:relative; }
       .class-result-header { min-height:31mm; position:relative; display:flex; align-items:center; justify-content:center; text-align:center; border-bottom:.3mm solid transparent; }
-      .class-result-logo { position:absolute; left:0; top:2mm; width:18mm; height:18mm; object-fit:contain; }
+      .class-result-logo { position:absolute; left:0; top:1mm; width:22mm; height:22mm; object-fit:contain; }
       .class-result-title { width:100%; }
       .class-result-ar { font-family:'Amiri','Tiro Bangla',serif; font-size:14pt; line-height:1.1; }
       .class-result-title h1 { margin:1mm 0 0; font-size:16pt; line-height:1.15; }
