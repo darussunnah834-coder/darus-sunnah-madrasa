@@ -5365,8 +5365,15 @@
 
   // ছবি/লোগোর URL-এ javascript:, data: ইত্যাদি নিষিদ্ধ।
   function safeNumericId(value) {
-    const number = Number(value);
-    return Number.isSafeInteger(number) && number >= 0 ? String(number) : '0';
+    const raw = String(value ?? '').trim();
+    if (/^\d+$/.test(raw)) {
+      const number = Number(raw);
+      if (Number.isSafeInteger(number) && number >= 0) return String(number);
+    }
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(raw)) {
+      return raw;
+    }
+    return '';
   }
 
   function safeImageURL(value) {
@@ -5823,7 +5830,11 @@
 
   async function saveUserPermissions() {
     if (!sb || currentUserRole !== 'admin') return;
-    const userId = document.getElementById('permissionEditorUserId')?.value;
+    const userId = String(document.getElementById('permissionEditorUserId')?.value || '').trim();
+    if (!/^\d+$/.test(userId) && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)) {
+      alert('ইউজারের বৈধ ID পাওয়া যায়নি। ইউজার তালিকা রিফ্রেশ করে আবার চেষ্টা করুন।');
+      return;
+    }
     const permissions = defaultUserPermissions();
     document.querySelectorAll('#permissionEditorContent [data-permission-module]').forEach(input => {
       const module = input.dataset.permissionModule;
@@ -7131,6 +7142,11 @@
   async function toggleUserApproval(userId, nextApproved) {
 
     if (!sb || currentUserRole !== 'admin') return;
+    userId = String(userId || '').trim();
+    if (!/^\d+$/.test(userId) && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)) {
+      alert('ইউজারের বৈধ ID পাওয়া যায়নি। ইউজার তালিকা রিফ্রেশ করে আবার চেষ্টা করুন।');
+      return;
+    }
 
     const { data, error } = await sb.from('user_profiles').update({ is_approved: nextApproved }).eq('id', userId).select('id');
     if (error || !Array.isArray(data) || !data.length) {
@@ -7138,7 +7154,7 @@
       return;
     }
 
-    const targetUser = allUsersList.find(u => u.id === userId);
+    const targetUser = allUsersList.find(u => String(u.id) === String(userId));
 
     if (nextApproved && targetUser) {
 
@@ -7167,6 +7183,11 @@
   async function updateUserRole(userId, newRole) {
 
     if (!sb || currentUserRole !== 'admin') return;
+    userId = String(userId || '').trim();
+    if (!/^\d+$/.test(userId) && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)) {
+      alert('ইউজারের বৈধ ID পাওয়া যায়নি। ইউজার তালিকা রিফ্রেশ করে আবার চেষ্টা করুন।');
+      return;
+    }
 
     const payload = newRole === 'admin' ? { role: 'admin', is_approved: true } : { role: 'user' };
 
@@ -7182,6 +7203,11 @@
   async function toggleUserActive(userId, nextActive) {
 
     if (!sb || currentUserRole !== 'admin') return;
+    userId = String(userId || '').trim();
+    if (!/^\d+$/.test(userId) && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)) {
+      alert('ইউজারের বৈধ ID পাওয়া যায়নি। ইউজার তালিকা রিফ্রেশ করে আবার চেষ্টা করুন।');
+      return;
+    }
 
     const { data, error } = await sb.from('user_profiles').update({ is_active: nextActive }).eq('id', userId).select('id');
     if (error || !Array.isArray(data) || !data.length) {
