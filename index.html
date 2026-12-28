@@ -3527,6 +3527,11 @@
           <h3>প্রকাশিত রেজাল্ট তালিকা</h3>
 
           <div class="toolbar-actions no-print">
+            <select id="resultListClassFilter" class="class-filter-select" aria-label="শ্রেণি নির্বাচন">
+              <option value="">সকল শ্রেণি</option>
+            </select>
+
+            <button type="button" class="btn btn-sm btn-outline" style="margin-top:0;" onclick="searchResultsByClass()">🔎 সার্চ</button>
 
             <button type="button" class="btn btn-sm" style="margin-top:0;" id="resultListPrintBtn" onclick="printResultsList()">🖨️ প্রিন্ট (A4)</button>
 
@@ -7662,6 +7667,13 @@
       filterResultStudents();
     }
 
+    const resultListClassFilter = document.getElementById('resultListClassFilter');
+    if (resultListClassFilter) {
+      const previousClass = resultListClassFilter.value;
+      resultListClassFilter.innerHTML = '<option value="">সকল শ্রেণি</option>' + CLASSES.map(cls => `<option value="${escapeHTML(cls)}">${escapeHTML(cls)}</option>`).join('');
+      if (CLASSES.includes(previousClass) || previousClass === '') resultListClassFilter.value = previousClass;
+    }
+
   }
 
   function filterResultStudents() {
@@ -8725,38 +8737,82 @@
     }
 
     allResults = data || [];
+    populateAllStudentDropdowns();
+    renderResultTable();
 
+  }
+
+  function getFilteredResults() {
+    const selectedClass = document.getElementById('resultListClassFilter')?.value || '';
+    if (!selectedClass) return allResults.slice();
+    return allResults.filter(r => {
+      const student = allStudents.find(x => Number(x.id) === Number(r.student_id));
+      return String(student?.admission_class || '') === selectedClass;
+    });
+  }
+
+  function getResultListTitle() {
+    const selectedClass = document.getElementById('resultListClassFilter')?.value || '';
+    return selectedClass
+      ? `প্রকাশিত পরীক্ষার রেজাল্ট তালিকা — ${selectedClass}`
+      : 'প্রকাশিত পরীক্ষার রেজাল্ট তালিকা';
+  }
+
+  function renderResultTable() {
+    const tbody = document.getElementById('resultTableBody');
+    if (!tbody) return;
+
+    const filteredResults = getFilteredResults();
     const canDeleteResult = currentUserRole === 'admin' || hasPermission('results', 'delete');
     const canEditResult = currentUserRole === 'admin';
 
-    document.getElementById('resultTableBody').innerHTML = allResults.length ? allResults.map(r => {
-
-      const s = allStudents.find(x => x.id === r.student_id) || {};
-      const marksheetButton = (currentUserRole === 'admin' || hasPermission('results', 'view')) ? `<button type="button" class="btn btn-sm" onclick="viewMarksheet(${safeNumericId(r.id)})">মার্কশিট</button>` : '';
+    tbody.innerHTML = filteredResults.length ? filteredResults.map(r => {
+      const s = allStudents.find(x => Number(x.id) === Number(r.student_id)) || {};
+      const marksheetButton = (currentUserRole === 'admin' || hasPermission('results', 'view'))
+        ? `<button type="button" class="btn btn-sm" onclick="viewMarksheet(${safeNumericId(r.id)})">মার্কশিট</button>`
+        : '';
 
       return `<tr><td>${escapeHTML(s.student_name || ('ID: ' + r.student_id))}</td><td>${escapeHTML(s.admission_class || '-')}</td><td>${escapeHTML(r.exam_name)}</td><td>${escapeHTML(r.total_marks)} / ${Object.keys(r.subject_marks || {}).length ? Object.keys(r.subject_marks).length * 100 : 500}</td><td><strong>${escapeHTML(getResultGrade(r))}</strong></td><td class="no-print">${marksheetButton}${canEditResult ? `<button type="button" class="btn btn-sm btn-outline" onclick="editResult(${safeNumericId(r.id)})">এডিট</button>` : ''}${canDeleteResult ? `<button type="button" class="btn btn-sm btn-danger" onclick="deleteRecord('results', ${safeNumericId(r.id)}, loadResults)">ডিলিট</button>` : ''}</td></tr>`;
+    }).join('') : '<tr><td colspan="6" style="text-align:center; color:#6b7280;">নির্বাচিত শ্রেণিতে কোনো রেজাল্ট পাওয়া যায়নি</td></tr>';
+  }
 
-    }).join('') : '<tr><td colspan="6" style="text-align:center; color:#6b7280;">কোনো রেজাল্ট পাওয়া যায়নি</td></tr>';
-
+  function searchResultsByClass() {
+    const selectedClass = document.getElementById('resultListClassFilter')?.value || '';
+    renderResultTable();
+    const heading = document.querySelector('#resultListPrintArea .list-print-header p strong');
+    if (heading) heading.textContent = getResultListTitle();
+    if (selectedClass) {
+      const count = getFilteredResults().length;
+      alert(`${selectedClass} শ্রেণির রেজাল্ট: ${toBnNum(count)}টি`);
+    }
   }
 
   function printResultsList() {
     if (!(currentUserRole === 'admin' || hasPermission('results', 'print'))) { alert('রেজাল্ট তালিকা প্রিন্ট করার অনুমতি নেই।'); return; }
-    printListSection('resultListPrintArea', 'প্রকাশিত পরীক্ষার রেজাল্ট তালিকা');
+    renderResultTable();
+    const heading = document.querySelector('#resultListPrintArea .list-print-header p strong');
+    if (heading) heading.textContent = getResultListTitle();
+    printListSection('resultListPrintArea', getResultListTitle());
   }
 
   function downloadResultsListPDF() {
     if (!(currentUserRole === 'admin' || hasPermission('results', 'print'))) { alert('রেজাল্ট তালিকা PDF করার অনুমতি নেই।'); return; }
-    downloadListPDF('resultListPrintArea', 'প্রকাশিত পরীক্ষার রেজাল্ট তালিকা');
+    renderResultTable();
+    const heading = document.querySelector('#resultListPrintArea .list-print-header p strong');
+    if (heading) heading.textContent = getResultListTitle();
+    downloadListPDF('resultListPrintArea', getResultListTitle());
   }
 
   function downloadResultsCSV() {
     if (!(currentUserRole === 'admin' || hasPermission('results', 'download'))) { alert('রেজাল্ট ডাউনলোড করার অনুমতি নেই।'); return; }
-    const rows = allResults.map(r => {
-      const s = allStudents.find(x => x.id === r.student_id) || {};
-      return [s.student_name || ('ID: ' + r.student_id), s.admission_class || '', r.exam_name, r.total_marks, r.grade];
+    const filteredResults = getFilteredResults();
+    const rows = filteredResults.map(r => {
+      const s = allStudents.find(x => Number(x.id) === Number(r.student_id)) || {};
+      return [s.student_name || ('ID: ' + r.student_id), s.admission_class || '', r.exam_name, r.total_marks, getResultGrade(r)];
     });
-    downloadCSV('results_list.csv', ['শিক্ষার্থী', 'শ্রেণি', 'পরীক্ষা', 'মোট নম্বর', 'গ্রেড'], rows);
+    const selectedClass = document.getElementById('resultListClassFilter')?.value || '';
+    const filename = selectedClass ? `results_${selectedClass.replace(/\s+/g, '_')}.csv` : 'results_list.csv';
+    downloadCSV(filename, ['শিক্ষার্থী', 'শ্রেণি', 'পরীক্ষা', 'মোট নম্বর', 'গ্রেড'], rows);
   }
 
   function viewMarksheet(resId) {
