@@ -7117,6 +7117,8 @@
 
           <button type="button" class="btn btn-sm ${u.is_active ? 'btn-warning' : ''}" onclick="toggleUserActive('${safeNumericId(u.id)}', ${!u.is_active})">${u.is_active ? 'নিষ্ক্রিয় করুন' : 'সক্রিয় করুন'}</button>
 
+          <button type="button" class="btn btn-sm btn-danger" onclick="deleteUserAccount('${safeNumericId(u.id)}')">ডিলিট</button>
+
         </td>
 
       </tr>
@@ -7215,6 +7217,77 @@
       return;
     }
     await loadUsersList();
+
+  }
+
+  async function deleteUserAccount(userId) {
+
+    if (!sb || currentUserRole !== 'admin') return;
+
+    userId = String(userId || '').trim();
+    if (!/^\d+$/.test(userId) && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)) {
+      alert('ইউজারের বৈধ ID পাওয়া যায়নি। ইউজার তালিকা রিফ্রেশ করে আবার চেষ্টা করুন।');
+      return;
+    }
+
+    if (String(userId) === String(currentAuthUserId)) {
+      alert('নিজের অ্যাডমিন অ্যাকাউন্ট ডিলিট করা যাবে না।');
+      return;
+    }
+
+    const targetUser = allUsersList.find(u => String(u.id) === String(userId));
+    if (!targetUser) {
+      alert('ডিলিট করার জন্য ইউজারটি পাওয়া যায়নি।');
+      return;
+    }
+
+    if (!confirm(`"${targetUser.full_name || targetUser.email}" কে স্থায়ীভাবে ডিলিট করবেন?\nডিলিট করার পর একই ইমেইল দিয়ে নতুন করে সাইন-আপ করা যাবে।`)) return;
+
+    let authDeleted = false;
+    let deletionError = '';
+
+    // Supabase Auth-এর আসল অ্যাকাউন্টটি service-role-এর মাধ্যমে মুছে ফেলা প্রয়োজন।
+    // আগে Edge Function চেষ্টা করে, পরে নিরাপদ ব্যাকএন্ড RPC চেষ্টা করা হয়।
+    try {
+      const edgeResult = await sb.functions.invoke('delete-user', { body: { user_id: userId } });
+      if (!edgeResult.error && edgeResult.data !== false) authDeleted = true;
+      else deletionError = edgeResult.error?.message || edgeResult.data?.error || '';
+    } catch (err) {
+      deletionError = err?.message || String(err);
+    }
+
+    if (!authDeleted) {
+      for (const rpcName of ['delete_user_account', 'admin_delete_user']) {
+        try {
+          const rpcResult = await sb.rpc(rpcName, { p_user_id: userId });
+          if (!rpcResult.error && rpcResult.data !== false) {
+            authDeleted = true;
+            deletionError = '';
+            break;
+          }
+          deletionError = rpcResult.error?.message || rpcResult.data?.error || deletionError;
+        } catch (err) {
+          deletionError = err?.message || deletionError;
+        }
+      }
+    }
+
+    if (!authDeleted) {
+      alert('ইউজার ডিলিট সম্পন্ন হয়নি। Supabase-এ delete-user Edge Function অথবা delete_user_account/admin_delete_user RPC active করতে হবে।');
+      return;
+    }
+
+    // Auth অ্যাকাউন্ট ডিলিট সফল হলে user_profiles রেকর্ডও মুছে দিন।
+    const { data, error } = await sb.from('user_profiles').delete().eq('id', userId).select('id');
+    if (error) {
+      alert('Auth অ্যাকাউন্ট ডিলিট হয়েছে, তবে ইউজার প্রোফাইল ডিলিট হয়নি: ' + error.message);
+      await loadUsersList();
+      return;
+    }
+
+    allUsersList = allUsersList.filter(u => String(u.id) !== String(userId));
+    await loadUsersList();
+    alert('ইউজার ডিলিট করা হয়েছে। একই ইমেইল দিয়ে এখন নতুন সাইন-আপ করা যাবে।');
 
   }
 
