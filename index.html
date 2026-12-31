@@ -3585,6 +3585,8 @@
 
           <div class="form-grid">
 
+            <div class="form-group"><label>শ্রেণি নির্বাচন *</label><select id="feeEntryClass" class="class-select" required onchange="filterFeeStudents()"><option value="">শ্রেণি নির্বাচন করুন</option></select></div>
+
             <div class="form-group"><label>শিক্ষার্থী নির্বাচন *</label><select id="feeStudentId" class="student-dropdown" required></select></div>
 
             <div class="form-group">
@@ -7888,7 +7890,20 @@
 
     const options = '<option value="">শিক্ষার্থী নির্বাচন করুন</option>' + approved.map(s => `<option value="${safeNumericId(s.id)}">${escapeHTML(s.student_name)} (${escapeHTML(s.admission_class)}) - ID: ${safeNumericId(s.id)}</option>`).join('');
 
-    document.querySelectorAll('.student-dropdown').forEach(sel => { const prev = sel.value; sel.innerHTML = options; if (prev) sel.value = prev; });
+    document.querySelectorAll('.student-dropdown').forEach(sel => {
+      if (sel.id === 'feeStudentId') return;
+      const prev = sel.value;
+      sel.innerHTML = options;
+      if (prev) sel.value = prev;
+    });
+
+    const feeEntryClass = document.getElementById('feeEntryClass');
+    if (feeEntryClass) {
+      const previousClass = feeEntryClass.value;
+      feeEntryClass.innerHTML = '<option value="">শ্রেণি নির্বাচন করুন</option>' + CLASSES.map(cls => `<option value="${escapeHTML(cls)}">${escapeHTML(cls)}</option>`).join('');
+      if (CLASSES.includes(previousClass)) feeEntryClass.value = previousClass;
+    }
+    filterFeeStudents();
 
     const classFilter = document.getElementById('resultClassFilter');
     if (classFilter) {
@@ -7905,6 +7920,37 @@
       if (CLASSES.includes(previousClass) || previousClass === '') resultListClassFilter.value = previousClass;
     }
 
+  }
+
+  function filterFeeStudents() {
+    const classSelect = document.getElementById('feeEntryClass');
+    const studentSelect = document.getElementById('feeStudentId');
+    if (!classSelect || !studentSelect) return;
+
+    const selectedClass = classSelect.value;
+    const previousStudent = studentSelect.value;
+
+    if (!selectedClass) {
+      studentSelect.innerHTML = '<option value="">প্রথমে শ্রেণি নির্বাচন করুন</option>';
+      studentSelect.disabled = true;
+      return;
+    }
+
+    const approved = allStudents.filter(s =>
+      s.application_status !== 'pending' &&
+      s.application_status !== 'rejected' &&
+      s.admission_class === selectedClass
+    );
+
+    studentSelect.innerHTML = '<option value="">শিক্ষার্থী নির্বাচন করুন</option>' +
+      approved.map(s =>
+        `<option value="${safeNumericId(s.id)}">${escapeHTML(s.student_name)} - ID: ${safeNumericId(s.id)}</option>`
+      ).join('');
+    studentSelect.disabled = false;
+
+    if (previousStudent && approved.some(s => String(s.id) === String(previousStudent))) {
+      studentSelect.value = previousStudent;
+    }
   }
 
   function filterResultStudents() {
@@ -9458,6 +9504,11 @@ th{background:#edf3ef!important;font-weight:700}tr{break-inside:avoid;page-break
 
     if (!sb || currentUserRole !== 'admin') { alert('শুধুমাত্র অ্যাডমিন ফি জমা দিতে পারবেন।'); return; }
 
+    const feeEntryClass = document.getElementById('feeEntryClass')?.value;
+    const feeStudentId = document.getElementById('feeStudentId')?.value;
+    if (!feeEntryClass) { alert('প্রথমে শ্রেণি নির্বাচন করুন।'); document.getElementById('feeEntryClass')?.focus(); return; }
+    if (!feeStudentId) { alert('নির্বাচিত শ্রেণির শিক্ষার্থী নির্বাচন করুন।'); document.getElementById('feeStudentId')?.focus(); return; }
+
     const btn = document.getElementById('feeSubmitBtn');
 
     btn.disabled = true; btn.textContent = 'সংরক্ষণ হচ্ছে...';
@@ -9496,6 +9547,7 @@ th{background:#edf3ef!important;font-weight:700}tr{break-inside:avoid;page-break
     e.target.reset();
 
     document.getElementById('feeDate').value = new Date().toISOString().split('T')[0];
+    filterFeeStudents();
 
     alert('ফি সফলভাবে জমা হয়েছে!');
 
