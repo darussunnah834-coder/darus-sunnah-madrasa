@@ -839,6 +839,10 @@
 
     .stat-card.fees { border-left-color: var(--warning); }
 
+    .stat-card.expenses { border-left-color: var(--danger); }
+
+    .stat-card.balance { border-left-color: var(--primary-light); }
+
     .stat-card.notices { border-left-color: var(--purple); }
 
     .stat-title { font-size: 0.88rem; font-weight: 600; color: #4b5563; margin-bottom: 6px; }
@@ -2945,6 +2949,8 @@
 
         <button class="admin-only" data-tab="feeTab" onclick="switchTab('feeTab', this)"><span>ফি/বেতন হিসাব</span></button>
 
+        <button class="admin-only" data-tab="expenseTab" onclick="switchTab('expenseTab', this)"><span>খরচ হিসাব</span></button>
+
         <button data-tab="routineTab" onclick="switchTab('routineTab', this)"><span>ক্লাস রুটিন</span></button>
 
         <button data-tab="noticeTab" onclick="switchTab('noticeTab', this)">
@@ -3010,6 +3016,26 @@
             <div class="stat-value" id="dashTotalFees">০ ৳</div>
 
             <div class="stat-sub" id="dashMonthlyFees">সর্বমোট আদায়কৃত ফি</div>
+
+          </div>
+
+          <div class="stat-card expenses admin-only">
+
+            <div class="stat-title">মোট খরচ</div>
+
+            <div class="stat-value" id="dashTotalExpenses">০ ৳</div>
+
+            <div class="stat-sub" id="dashExpenseCount">সর্বমোট খরচ এন্ট্রি: ০টি</div>
+
+          </div>
+
+          <div class="stat-card balance admin-only">
+
+            <div class="stat-title">হাতের/নীট ব্যালেন্স</div>
+
+            <div class="stat-value" id="dashNetBalance">০ ৳</div>
+
+            <div class="stat-sub" id="dashBalanceSub">মোট আদায় − মোট খরচ</div>
 
           </div>
 
@@ -3663,6 +3689,86 @@
 
             <tbody id="feeTableBody"><tr><td colspan="7" style="text-align:center; color:#6b7280;">কোনো ফি রেকর্ড পাওয়া যায়নি</td></tr></tbody>
 
+          </table>
+
+        </div>
+
+      </section>
+
+      <section id="expenseTab" class="section">
+
+        <h2>মাদ্রাসার খরচ হিসাব</h2>
+
+        <form id="expenseForm" class="admin-only">
+
+          <div class="form-grid">
+
+            <div class="form-group">
+              <label>খরচের ধরন *</label>
+              <select id="expenseType" required>
+                <option value="স্টাফ বেতন">স্টাফ বেতন</option>
+                <option value="বিদ্যুৎ বিল">বিদ্যুৎ বিল</option>
+                <option value="ইন্টারনেট/ফোন বিল">ইন্টারনেট/ফোন বিল</option>
+                <option value="খাবার খরচ">খাবার খরচ</option>
+                <option value="আসবাবপত্র">আসবাবপত্র</option>
+                <option value="মেরামত/রক্ষণাবেক্ষণ">মেরামত/রক্ষণাবেক্ষণ</option>
+                <option value="পরিবহন">পরিবহন</option>
+                <option value="স্টেশনারি/ছাপানী">স্টেশনারি/ছাপানী</option>
+                <option value="অন্যান্য">অন্যান্য</option>
+              </select>
+            </div>
+
+            <div class="form-group"><label>বিবরণ</label><input type="text" id="expenseDescription" placeholder="যেমন: ডিসেম্বর মাসের বিদ্যুৎ বিল"></div>
+
+            <div class="form-group"><label>টাকার পরিমাণ (৳) *</label><input type="number" id="expenseAmount" min="1" required></div>
+
+            <div class="form-group"><label>খরচের তারিখ *</label><input type="date" id="expenseDate" required></div>
+
+            <div class="form-group">
+              <label>প্রদান পদ্ধতি *</label>
+              <select id="expensePaymentMethod" required>
+                <option value="নগদ">নগদ</option>
+                <option value="ব্যাংক">ব্যাংক</option>
+                <option value="মোবাইল ব্যাংকিং">মোবাইল ব্যাংকিং</option>
+                <option value="অন্যান্য">অন্যান্য</option>
+              </select>
+            </div>
+
+          </div>
+
+          <button type="submit" class="btn" id="expenseSubmitBtn">খরচ রেকর্ড করুন</button>
+
+        </form>
+
+        <h3>খরচের ধরনভিত্তিক সারসংক্ষেপ</h3>
+
+        <div id="expenseTypeSummaryGrid" class="class-fee-summary-grid"></div>
+
+        <div class="section-header-flex">
+
+          <h3>খরচের তালিকা</h3>
+
+          <div class="toolbar-actions no-print">
+            <label style="margin:0;">মাস:</label>
+            <input type="month" id="expenseMonthFilter" onchange="renderExpensesTable()">
+            <button type="button" class="btn btn-sm" style="margin-top:0;" onclick="printExpenseList()">🖨️ প্রিন্ট (A4)</button>
+            <button type="button" class="btn btn-sm btn-outline" style="margin-top:0;" onclick="downloadExpenseListPDF()">📄 PDF ডাউনলোড</button>
+            <button type="button" class="btn btn-sm btn-outline" style="margin-top:0;" onclick="downloadExpensesCSV()">⬇️ ডাউনলোড (CSV)</button>
+          </div>
+
+        </div>
+
+        <div id="expenseListPrintArea" style="overflow-x:auto;">
+
+          <div class="list-print-header">
+            <h3 class="madrasa-stylish-name">দারুস সুন্নাহ মাদানিয়া মাদ্রাসা জামালগঞ্জ</h3>
+            <p>নতুনপাড়া, জামালগঞ্জ, সুনামগঞ্জ। স্থাপিত: ২০১৭</p>
+            <p><strong id="expensePrintSubtitle">মাদ্রাসার খরচ হিসাব</strong></p>
+          </div>
+
+          <table>
+            <thead><tr><th>তারিখ</th><th>খরচের ধরন</th><th>বিবরণ</th><th>প্রদান পদ্ধতি</th><th>পরিমাণ (৳)</th><th class="no-print">অ্যাকশন</th></tr></thead>
+            <tbody id="expenseTableBody"><tr><td colspan="6" style="text-align:center; color:#6b7280;">কোনো খরচ রেকর্ড পাওয়া যায়নি</td></tr></tbody>
           </table>
 
         </div>
@@ -4583,7 +4689,7 @@
   };
   let publicMadrasaContent = { ...DEFAULT_PUBLIC_MADRASA_CONTENT };
 
-  let allStudents = [], allFees = [], allRoutines = [], allResults = [], allNotices = [], allQuestions = [], allStaff = [], allUsersList = [], appNotifications = [];
+  let allStudents = [], allFees = [], allExpenses = [], allRoutines = [], allResults = [], allNotices = [], allQuestions = [], allStaff = [], allUsersList = [], appNotifications = [];
   let allClassSubjects = [];
   let activeAdmissionFormReservation = null;
   let admissionReservationSessionId = '';
@@ -6769,7 +6875,7 @@
 
       await loadStudents();
 
-      await Promise.all([loadResults(), loadFees(), loadRoutines(), loadNotices(), loadQuestions(), loadStaff()]);
+      await Promise.all([loadResults(), loadFees(), loadExpenses(), loadRoutines(), loadNotices(), loadQuestions(), loadStaff()]);
 
       applyRolePermissions(profile.role);
 
@@ -6992,6 +7098,8 @@
     if (tabId === 'idCardTab') generateIdCard();
 
     if (tabId === 'feeTab') renderFeesTable();
+
+    if (tabId === 'expenseTab') renderExpensesTable();
 
     if (tabId === 'routineTab') renderRoutineTable();
 
@@ -9631,6 +9739,8 @@ th{background:#edf3ef!important;font-weight:700}tr{break-inside:avoid;page-break
 
     if (dashFeesEl) dashFeesEl.textContent = `${toBnNum(totalAmount.toLocaleString())} ৳`;
 
+    if (typeof renderExpenseDashboard === 'function') renderExpenseDashboard();
+
     renderClassFeeSummary();
 
     const selectedClass = document.getElementById('filterFeeClass')?.value || 'ALL';
@@ -9730,6 +9840,206 @@ th{background:#edf3ef!important;font-weight:700}tr{break-inside:avoid;page-break
     allFees = data || [];
 
     renderFeesTable();
+
+  }
+
+  const EXPENSES_LOCAL_KEY = 'madrasa_expenses_v1';
+
+  function getLocalExpenses() {
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(EXPENSES_LOCAL_KEY) || '[]');
+      return Array.isArray(saved) ? saved : [];
+    } catch (_e) {
+      return [];
+    }
+
+  }
+
+  function saveLocalExpenses(items) {
+
+    try { localStorage.setItem(EXPENSES_LOCAL_KEY, JSON.stringify(items)); } catch (_e) {}
+
+  }
+
+  function getExpenseMonthKey(expense) {
+
+    const date = String(expense.expense_date || '').slice(0, 7);
+    return date || '';
+
+  }
+
+  function getFilteredExpenses() {
+
+    const month = document.getElementById('expenseMonthFilter')?.value || '';
+    return month ? allExpenses.filter(item => getExpenseMonthKey(item) === month) : allExpenses;
+
+  }
+
+  function getExpenseTypeSummary() {
+
+    const types = ['স্টাফ বেতন', 'বিদ্যুৎ বিল', 'ইন্টারনেট/ফোন বিল', 'খাবার খরচ', 'আসবাবপত্র', 'মেরামত/রক্ষণাবেক্ষণ', 'পরিবহন', 'স্টেশনারি/ছাপানী', 'অন্যান্য'];
+    return types.map(type => {
+      const items = allExpenses.filter(item => item.expense_type === type);
+      return { type, count: items.length, total: items.reduce((sum, item) => sum + Number(item.amount || 0), 0) };
+    }).filter(item => item.count > 0);
+
+  }
+
+  function renderExpenseTypeSummary() {
+
+    const grid = document.getElementById('expenseTypeSummaryGrid');
+    if (!grid) return;
+
+    const summary = getExpenseTypeSummary();
+    grid.innerHTML = summary.length ? summary.map(item => `
+      <div class="class-fee-card" style="cursor:default;border-left-color:#dc3545;">
+        <div class="class-fee-card-title">${escapeHTML(item.type)}</div>
+        <div class="class-fee-card-amount">${toBnNum(item.total.toLocaleString())} ৳</div>
+        <div class="class-fee-card-count">খরচ এন্ট্রি: ${toBnNum(item.count)}টি</div>
+      </div>
+    `).join('') : '<div style="color:#6b7280;">এখনো কোনো খরচ রেকর্ড নেই</div>';
+
+  }
+
+  function renderExpenseDashboard() {
+
+    const totalIncome = allFees.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+    const totalExpenses = allExpenses.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+    const balance = totalIncome - totalExpenses;
+
+    const expenseEl = document.getElementById('dashTotalExpenses');
+    const countEl = document.getElementById('dashExpenseCount');
+    const balanceEl = document.getElementById('dashNetBalance');
+    const balanceSubEl = document.getElementById('dashBalanceSub');
+
+    if (expenseEl) expenseEl.textContent = `${toBnNum(totalExpenses.toLocaleString())} ৳`;
+    if (countEl) countEl.textContent = `সর্বমোট খরচ এন্ট্রি: ${toBnNum(allExpenses.length)}টি`;
+    if (balanceEl) {
+      balanceEl.textContent = `${toBnNum(balance.toLocaleString())} ৳`;
+      balanceEl.style.color = balance < 0 ? '#dc3545' : '#198754';
+    }
+    if (balanceSubEl) balanceSubEl.textContent = `মোট আদায় ${toBnNum(totalIncome.toLocaleString())} ৳ − মোট খরচ ${toBnNum(totalExpenses.toLocaleString())} ৳`;
+
+  }
+
+  function renderExpensesTable() {
+
+    renderExpenseTypeSummary();
+    renderExpenseDashboard();
+
+    const tbody = document.getElementById('expenseTableBody');
+    if (!tbody) return;
+
+    const filtered = getFilteredExpenses();
+    if (!filtered.length) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#6b7280;">কোনো খরচ রেকর্ড পাওয়া যায়নি</td></tr>';
+      return;
+    }
+
+    const filteredTotal = filtered.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+    tbody.innerHTML = filtered.map(item => `
+      <tr>
+        <td>${escapeHTML(item.expense_date || '-')}</td>
+        <td><strong>${escapeHTML(item.expense_type || '-')}</strong></td>
+        <td>${escapeHTML(item.description || '-')}</td>
+        <td>${escapeHTML(item.payment_method || '-')}</td>
+        <td><strong>${toBnNum(Number(item.amount || 0).toLocaleString())} ৳</strong></td>
+        <td class="no-print"><button type="button" class="btn btn-sm btn-danger" onclick="deleteRecord('expenses', ${safeNumericId(item.id)}, loadExpenses)">ডিলিট</button></td>
+      </tr>
+    `).join('') + `
+      <tr>
+        <td colspan="4" style="text-align:right;font-weight:700;background:#f8fafc;">মোট খরচ:</td>
+        <td colspan="2" style="font-weight:700;color:#dc3545;background:#f8fafc;">${toBnNum(filteredTotal.toLocaleString())} ৳</td>
+      </tr>
+    `;
+
+  }
+
+  document.getElementById('expenseForm').addEventListener('submit', async (e) => {
+
+    e.preventDefault();
+    if (!sb || currentUserRole !== 'admin') { alert('শুধুমাত্র অ্যাডমিন খরচ রেকর্ড করতে পারবেন।'); return; }
+
+    const amount = Number(document.getElementById('expenseAmount').value);
+    if (!Number.isFinite(amount) || amount <= 0) { alert('সঠিক টাকার পরিমাণ লিখুন।'); return; }
+
+    const payload = {
+      expense_type: document.getElementById('expenseType').value,
+      description: document.getElementById('expenseDescription').value.trim(),
+      amount,
+      expense_date: document.getElementById('expenseDate').value,
+      payment_method: document.getElementById('expensePaymentMethod').value
+    };
+
+    const btn = document.getElementById('expenseSubmitBtn');
+    btn.disabled = true;
+    btn.textContent = 'সংরক্ষণ হচ্ছে...';
+
+    const { data, error } = await sb.from('expenses').insert([payload]).select();
+
+    btn.disabled = false;
+    btn.textContent = 'খরচ রেকর্ড করুন';
+
+    if (error || !Array.isArray(data) || !data[0]) {
+      const localItem = { id: -Date.now(), ...payload };
+      const localItems = [localItem, ...getLocalExpenses()];
+      saveLocalExpenses(localItems);
+      allExpenses = [localItem, ...allExpenses.filter(item => item.id !== localItem.id)];
+      renderExpensesTable();
+      e.target.reset();
+      document.getElementById('expenseDate').value = new Date().toISOString().split('T')[0];
+      alert('expenses টেবিল না থাকায় খরচটি এই ডিভাইসে সাময়িকভাবে সংরক্ষিত হয়েছে।');
+      return;
+    }
+
+    allExpenses = [data[0], ...allExpenses.filter(item => item.id !== data[0].id)];
+    renderExpensesTable();
+    e.target.reset();
+    document.getElementById('expenseDate').value = new Date().toISOString().split('T')[0];
+    alert('খরচ সফলভাবে রেকর্ড হয়েছে!');
+    await loadExpenses();
+
+  });
+
+  function printExpenseList() {
+
+    const month = document.getElementById('expenseMonthFilter')?.value || '';
+    const subText = month ? `মাদ্রাসার খরচ হিসাব — মাস: ${month}` : 'মাদ্রাসার খরচ হিসাব (সকল মাস)';
+    printListSection('expenseListPrintArea', subText);
+
+  }
+
+  function downloadExpenseListPDF() {
+
+    const month = document.getElementById('expenseMonthFilter')?.value || '';
+    const subText = month ? `মাদ্রাসার খরচ হিসাব — মাস: ${month}` : 'মাদ্রাসার খরচ হিসাব (সকল মাস)';
+    downloadListPDF('expenseListPrintArea', subText);
+
+  }
+
+  function downloadExpensesCSV() {
+
+    const filtered = getFilteredExpenses();
+    const rows = filtered.map(item => [item.expense_date || '', item.expense_type || '', item.description || '', item.payment_method || '', Number(item.amount || 0)]);
+    downloadCSV('expense_list.csv', ['তারিখ', 'খরচের ধরন', 'বিবরণ', 'প্রদান পদ্ধতি', 'পরিমাণ (৳)'], rows);
+
+  }
+
+  async function loadExpenses() {
+
+    let remoteExpenses = [];
+
+    if (sb) {
+      const { data, error } = await sb.from('expenses').select('*').order('id', { ascending: false });
+      if (!error) remoteExpenses = data || [];
+    }
+
+    const localExpenses = getLocalExpenses();
+    const remoteIds = new Set(remoteExpenses.map(item => String(item.id)));
+    allExpenses = [...remoteExpenses, ...localExpenses.filter(item => !remoteIds.has(String(item.id)))];
+
+    renderExpensesTable();
 
   }
 
@@ -11369,10 +11679,19 @@ th{background:#edf3ef!important;font-weight:700}tr{break-inside:avoid;page-break
 
   async function deleteRecord(table, id, reloadFn) {
 
-    const permissionModule = ({ students: 'students', results: 'results', class_routines: 'routine', notices: 'notices', fees: 'fees', staff_members: 'staff' })[table];
+    const permissionModule = ({ students: 'students', results: 'results', class_routines: 'routine', notices: 'notices', fees: 'fees', expenses: 'expenses', staff_members: 'staff' })[table];
     const allowed = currentUserRole === 'admin' || (table !== 'class_routines' && permissionModule && hasPermission(permissionModule, 'delete'));
     if (!sb || !allowed) { alert('এই তথ্য ডিলিট করার অনুমতি নেই।'); return; }
     if (!confirm('মুছে ফেলতে চান?')) return;
+
+    if (table === 'expenses' && Number(id) < 0) {
+      const remaining = getLocalExpenses().filter(item => Number(item.id) !== Number(id));
+      saveLocalExpenses(remaining);
+      allExpenses = allExpenses.filter(item => Number(item.id) !== Number(id));
+      renderExpensesTable();
+      alert('তথ্য সফলভাবে ডিলিট হয়েছে।');
+      return;
+    }
 
     const { data, error } = await sb.from(table).delete().eq('id', id).select('id');
     if (error || !Array.isArray(data) || !data.length) {
@@ -11477,6 +11796,9 @@ th{background:#edf3ef!important;font-weight:700}tr{break-inside:avoid;page-break
   });
 
   (async function init() {
+
+    const expenseDateEl = document.getElementById('expenseDate');
+    if (expenseDateEl) expenseDateEl.value = new Date().toISOString().split('T')[0];
 
     initClassDropdowns();
 
