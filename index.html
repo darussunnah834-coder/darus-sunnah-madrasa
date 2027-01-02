@@ -3659,6 +3659,12 @@
 
             <select id="filterFeeClass" class="class-filter-select" onchange="renderFeesTable()"></select>
 
+            <label style="margin:0;">তারিখ:</label>
+
+            <input type="date" id="filterFeeDate" onchange="renderFeesTable()" style="width:auto;margin:0;">
+
+            <button type="button" class="btn btn-sm btn-outline" style="margin-top:0;" onclick="clearFeeDateFilter()">সব তারিখ</button>
+
             <button type="button" class="btn btn-sm" style="margin-top:0;" onclick="printFeeList()">🖨️ প্রিন্ট (A4)</button>
 
             <button type="button" class="btn btn-sm btn-outline" style="margin-top:0;" onclick="downloadFeeListPDF()">📄 PDF ডাউনলোড</button>
@@ -5321,8 +5327,10 @@
   function downloadFeeListPDF() {
 
     const cls = document.getElementById('filterFeeClass')?.value || 'ALL';
-
-    const subText = cls === 'ALL' ? 'আদায়কৃত ফি ও বেতনের তালিকা (সকল শ্রেণি)' : `আদায়কৃত ফি ও বেতনের তালিকা — শ্রেণি: ${cls}`;
+    const date = document.getElementById('filterFeeDate')?.value || '';
+    const classText = cls === 'ALL' ? 'সকল শ্রেণি' : `শ্রেণি: ${cls}`;
+    const dateText = date ? `তারিখ: ${date}` : 'সকল তারিখ';
+    const subText = `আদায়কৃত ফি ও বেতনের তালিকা — ${classText} — ${dateText}`;
 
     downloadListPDF('feeListPrintArea', subText);
 
@@ -7058,6 +7066,9 @@
     const today = new Date().toISOString().split('T')[0];
 
     document.getElementById('feeDate').value = today;
+
+    const feeDateFilter = document.getElementById('filterFeeDate');
+    if (feeDateFilter) feeDateFilter.value = today;
 
     document.getElementById('noticeDate').value = today;
 
@@ -9707,6 +9718,28 @@ th{background:#edf3ef!important;font-weight:700}tr{break-inside:avoid;page-break
 
   }
 
+  function clearFeeDateFilter() {
+
+    const dateFilter = document.getElementById('filterFeeDate');
+    if (dateFilter) dateFilter.value = '';
+    renderFeesTable();
+
+  }
+
+  function getFilteredFeesForList() {
+
+    const selectedClass = document.getElementById('filterFeeClass')?.value || 'ALL';
+    const selectedDate = document.getElementById('filterFeeDate')?.value || '';
+    const enriched = getEnrichedFees();
+
+    return enriched.filter(f => {
+      const matchClass = selectedClass === 'ALL' || f.class_name === selectedClass;
+      const matchDate = !selectedDate || String(f.paid_date || '') === selectedDate;
+      return matchClass && matchDate;
+    });
+
+  }
+
   function renderClassFeeSummary() {
 
     const grid = document.getElementById('classFeeSummaryGrid');
@@ -9745,9 +9778,9 @@ th{background:#edf3ef!important;font-weight:700}tr{break-inside:avoid;page-break
 
     const selectedClass = document.getElementById('filterFeeClass')?.value || 'ALL';
 
-    const enriched = getEnrichedFees();
+    const selectedDate = document.getElementById('filterFeeDate')?.value || '';
 
-    const filtered = selectedClass === 'ALL' ? enriched : enriched.filter(f => f.class_name === selectedClass);
+    const filtered = getFilteredFeesForList();
 
     const tbody = document.getElementById('feeTableBody');
 
@@ -9800,8 +9833,10 @@ th{background:#edf3ef!important;font-weight:700}tr{break-inside:avoid;page-break
   function printFeeList() {
 
     const cls = document.getElementById('filterFeeClass')?.value || 'ALL';
-
-    const subText = cls === 'ALL' ? 'আদায়কৃত ফি ও বেতনের তালিকা (সকল শ্রেণি)' : `আদায়কৃত ফি ও বেতনের তালিকা — শ্রেণি: ${cls}`;
+    const date = document.getElementById('filterFeeDate')?.value || '';
+    const classText = cls === 'ALL' ? 'সকল শ্রেণি' : `শ্রেণি: ${cls}`;
+    const dateText = date ? `তারিখ: ${date}` : 'সকল তারিখ';
+    const subText = `আদায়কৃত ফি ও বেতনের তালিকা — ${classText} — ${dateText}`;
 
     printListSection('feeListPrintArea', subText);
 
@@ -9810,14 +9845,13 @@ th{background:#edf3ef!important;font-weight:700}tr{break-inside:avoid;page-break
   function downloadFeesCSV() {
 
     const cls = document.getElementById('filterFeeClass')?.value || 'ALL';
-
-    const enriched = getEnrichedFees();
-
-    const filtered = cls === 'ALL' ? enriched : enriched.filter(f => f.class_name === cls);
+    const date = document.getElementById('filterFeeDate')?.value || '';
+    const filtered = getFilteredFeesForList();
 
     const rows = filtered.map(f => [f.paid_date || '', f.student_name, f.class_name, f.fee_type || '', f.fee_month || '', Number(f.amount || 0)]);
 
-    downloadCSV(`fees_${cls}.csv`, ['তারিখ', 'শিক্ষার্থী', 'শ্রেণি', 'ফি-এর ধরন', 'মাস/বিবরণ', 'পরিমাণ (৳)'], rows);
+    const datePart = date ? `_${date}` : '_all_dates';
+    downloadCSV(`fees_${cls}${datePart}.csv`, ['তারিখ', 'শিক্ষার্থী', 'শ্রেণি', 'ফি-এর ধরন', 'মাস/বিবরণ', 'পরিমাণ (৳)'], rows);
 
   }
 
